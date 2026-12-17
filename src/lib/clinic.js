@@ -105,3 +105,13 @@ export const SERVICE_LABELS = {
   checkup: 'Check-up', scaling: 'Scaling & Polishing', rct: 'Root Canal', implant: 'Implant', ortho: 'Orthodontics',
   kids: 'Kids', surgery: 'Oral Surgery', filling: 'Filling', crown: 'Crown & Bridge', whitening: 'Whitening',
 }
+
+// Premium photos (AI-generated for the site, stored in the clinic's own Supabase storage).
+const PHOTO_BASE = 'https://dsuxyzvmxnxtxajfzusb.supabase.co/storage/v1/object/public/media/site/'
+export const PHOTOS = {
+  kidsDentist: PHOTO_BASE + 'kids-dentist.webp',
+  brushing: PHOTO_BASE + 'mother-child-brushing.webp',
+  clinicRoom: PHOTO_BASE + 'clinic-room.webp',
+  smile: PHOTO_BASE + 'smile-closeup.webp',
+  tooth3d: PHOTO_BASE + 'tooth-3d.webp',
+}

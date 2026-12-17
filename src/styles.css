@@ -461,3 +461,32 @@ input[type=checkbox] { width: auto; }
   .fit-sheet, .fit-sheet > div { transform: none !important; height: auto !important; box-shadow: none !important; overflow: visible !important; }
   .demo-bar, .nav, .toast { display: none !important; }
 }
+
+/* ---------- premium photos ---------- */
+.photo-stack { position: relative; width: min(520px, 100%); padding: 0 0 70px 0; }
+.photo-main { border-radius: 32px; overflow: hidden; box-shadow: 0 40px 80px -30px rgba(214,16,111,.35), 0 20px 40px -20px rgba(28,72,160,.35); border: 6px solid #fff; }
+.photo-main img { width: 100%; height: auto; aspect-ratio: 1600 / 1207; object-fit: cover; }
+.photo-sub { position: absolute; left: -36px; bottom: 0; width: 46%; border-radius: 24px; overflow: hidden; border: 5px solid #fff; box-shadow: 0 24px 50px -20px rgba(23,33,77,.45); animation: bob 7s ease-in-out infinite; }
+.photo-sub img { width: 100%; height: auto; aspect-ratio: 1400 / 1056; object-fit: cover; }
+.photo-stack .om-1 { right: -26px; top: -34px; z-index: 2; }
+.photo-stack .om-2 { right: 18px; bottom: 6px; left: auto; z-index: 2; }
+@media (max-width: 900px) { .photo-stack { margin: 0 auto; } .photo-sub { left: -6px; } }
+
+.smile-band { position: relative; min-height: 560px; display: flex; align-items: center; overflow: hidden; color: #fff; isolation: isolate; }
+.smile-bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 30% 50%; z-index: -2; }
+@media (min-width: 701px) { .smile-bg { left: 22%; width: 78%; } .smile-band { background: #0f1740; } .smile-band::after { content: ''; position: absolute; top: 0; bottom: 0; left: 22%; width: 18%; z-index: -1; background: linear-gradient(90deg, #0f1740, rgba(15,23,64,0)); } }
+.smile-band::before { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(90deg, rgba(15,23,64,.9) 0%, rgba(22,44,120,.78) 30%, rgba(28,80,180,.32) 48%, rgba(28,111,209,0) 62%); }
+.smile-in { padding: 90px 0; }
+.smile-copy { max-width: 560px; }
+.smile-copy h2 { font-size: clamp(2rem, 4vw, 3.2rem); }
+.smile-copy p { color: #dbe6ff; font-size: 1.08rem; }
+.kicker-glass { background: rgba(255,255,255,.14); color: #fff; backdrop-filter: blur(8px); }
+html:lang(bn) .kicker-glass { font-family: 'Hind Siliguri', sans-serif; }
+.smile-points { display: flex; flex-wrap: wrap; gap: .6rem; margin: 1.2rem 0 1.8rem; }
+.smile-points span { display: inline-flex; align-items: center; gap: .4rem; background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.22); border-radius: 999px; padding: .45rem .9rem; font-size: .88rem; backdrop-filter: blur(8px); }
+@media (max-width: 700px) { .smile-band { min-height: 620px; align-items: flex-end; } .smile-band::before { background: linear-gradient(180deg, rgba(15,23,64,.15) 0%, rgba(15,23,64,.85) 50%, rgba(15,23,64,.95) 100%); } .smile-bg { object-position: 60% 30%; } }
+
+.hours-card { background-image: linear-gradient(160deg, rgba(28,63,158,.93) 0%, rgba(28,111,209,.86) 55%, rgba(63,169,245,.78) 100%), var(--room, none); background-size: cover; background-position: center; }
+
+.cta-tooth { width: 120px; height: 120px; border-radius: 28px; overflow: hidden; flex: none; box-shadow: 0 20px 40px -15px rgba(15,23,64,.5); animation: bob 4s ease-in-out infinite; border: 3px solid rgba(255,255,255,.7); }
+.cta-tooth img { width: 100%; height: 100%; object-fit: cover; transform: scale(1.25); }

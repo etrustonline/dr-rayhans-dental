@@ -19,7 +19,7 @@ export function Logo({ small = false, light = false }) {
   )
 }
 
-export function Reveal({ children, delay = 0, className = '', as: Tag = 'div', ...rest }) {
+export function Reveal({ children, delay = 0, className = '', as: Tag = 'div', style, ...rest }) {
   const ref = useRef(null)
   const [shown, setShown] = useState(false)
   useEffect(() => {
@@ -30,7 +30,7 @@ export function Reveal({ children, delay = 0, className = '', as: Tag = 'div', .
     return () => io.disconnect()
   }, [])
   return (
-    <Tag ref={ref} className={`reveal ${shown ? 'in' : ''} ${className}`} style={{ transitionDelay: `${delay}ms` }} {...rest}>
+    <Tag ref={ref} className={`reveal ${shown ? 'in' : ''} ${className}`} style={{ ...style, transitionDelay: `${delay}ms` }} {...rest}>
       {children}
     </Tag>
   )
