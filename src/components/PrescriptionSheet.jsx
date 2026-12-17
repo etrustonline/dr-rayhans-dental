@@ -1,0 +1,129 @@
+import { forwardRef, useEffect, useState } from 'react'
+import QRCode from 'qrcode'
+import { CLINIC, DOCTORS, PAD_HOURS, PAD_WARNING } from '../lib/clinic'
+import { fmtDate } from '../lib/slots'
+import { portalLink } from '../lib/config'
+
+const LOGO = `${import.meta.env.BASE_URL}logo-mark.svg`
+
+function DoctorBlock({ d, align }) {
+  return (
+    <div className={`rx-doc rx-doc-${align}`}>
+      <div className="rx-doc-name">{d.name.replace('Dr. ', 'Dr.')}</div>
+      {d.lines.map((l, i) => (
+        <div key={i} className={`${l.b ? 'b' : ''} ${l.c ? 'c' : ''} ${l.big ? 'big' : ''}`}>{l.t}</div>
+      ))}
+    </div>
+  )
+}
+
+const Field = ({ label, children }) => (
+  <div className="rx-side-sec">
+    <div className="rx-side-label">{label}</div>
+    <div className="rx-side-text">{children}</div>
+  </div>
+)
+
+// An A4 sheet (794 × 1123 px) that mirrors the clinic's printed prescription pad.
+const PrescriptionSheet = forwardRef(function PrescriptionSheet({ rx, patient }, ref) {
+  const [qr, setQr] = useState('')
+  const doctor = DOCTORS.find((d) => d.id === rx.doctor) || DOCTORS[0]
+  useEffect(() => {
+    if (!patient?.code) return
+    QRCode.toDataURL(portalLink(patient.code), { margin: 0, width: 160, color: { dark: '#2d2a7a', light: '#ffffff00' } })
+      .then(setQr).catch(() => setQr(''))
+  }, [patient?.code])
+
+  const meds = (rx.medicines || []).filter((m) => m.name?.trim())
+  const sexLabel = patient?.sex === 'F' ? 'F' : patient?.sex === 'M' ? 'M' : patient?.sex || ''
+
+  return (
+    <div className="rx-sheet" ref={ref}>
+      <header className="rx-head">
+        <DoctorBlock d={DOCTORS[0]} align="left" />
+        <div className="rx-center">
+          <div className="rx-logo-card">
+            <img src={LOGO} alt="" />
+            <div>
+              <div className="rx-brand">Dr. Rayhan’s Dental</div>
+              <div className="rx-tag">{CLINIC.taglineBn}</div>
+            </div>
+          </div>
+          <div className="rx-address">
+            <div>Address: 3rd Floor, Baitul Mamur Jame Masjid market</div>
+            <div>Motijheel, AGB colony, Dhaka-1000</div>
+            <div>Cell: {CLINIC.phones.join(', ')}</div>
+            <div>E-mail: {CLINIC.email}</div>
+          </div>
+        </div>
+        <DoctorBlock d={DOCTORS[1]} align="right" />
+      </header>
+
+      <div className="rx-body">
+        <aside className="rx-side">
+          <Field label="C/C:">{rx.cc}</Field>
+          <Field label="O/E:">{rx.oe}</Field>
+          <Field label="P/M/H:">{rx.pmh || patient?.medical_history}</Field>
+          <Field label="Treatment plan:">{rx.treatment_plan}</Field>
+          <Field label="Advice:">{rx.advice}</Field>
+          <Field label="Treatment done:">{rx.treatment_done}</Field>
+          <div className="rx-hours">
+            <div className="rx-hours-title">{PAD_HOURS.title}</div>
+            <div className="rx-hours-box">
+              {PAD_HOURS.lines.map((l, i) => <div key={i} className={i % 2 ? 'b' : ''}>{l}</div>)}
+            </div>
+          </div>
+        </aside>
+
+        <main className="rx-main">
+          <img className="rx-watermark" src={LOGO} alt="" />
+          <div className="rx-line">
+            <span className="rx-k">Name :</span><span className="rx-v grow">{patient?.name}</span>
+            <span className="rx-k">Age:</span><span className="rx-v w60">{patient?.age}</span>
+            <span className="rx-k">Sex: {sexLabel ? '' : 'F / M'}</span><span className="rx-v w30">{sexLabel}</span>
+            <span className="rx-k">Date:</span><span className="rx-v w100">{fmtDate(rx.visit_date, 'en', { day: '2-digit', month: 'short', year: 'numeric' })}</span>
+          </div>
+          <div className="rx-ids">
+            <span>Patient ID: <b>{patient?.code}</b></span>
+            {rx.case?.code && <span>Case: <b>{rx.case.code}</b>{rx.case.title ? ` · ${rx.case.title}` : ''}</span>}
+            {rx.code && <span>Rx No: <b>{rx.code}</b></span>}
+            {patient?.phone && <span>Mobile: {patient.phone}</span>}
+          </div>
+
+          <div className="rx-symbol">℞</div>
+          <ol className="rx-meds">
+            {meds.map((m, i) => (
+              <li key={i}>
+                <div className="rx-med-name">{m.name}</div>
+                <div className="rx-med-sig">
+                  {[m.dose, m.timing, m.duration].filter(Boolean).join('  —  ')}
+                </div>
+                {m.note && <div className="rx-med-note">{m.note}</div>}
+              </li>
+            ))}
+          </ol>
+
+          <div className="rx-foot">
+            <div className="rx-qr">
+              {qr && <img src={qr} alt="" />}
+              <span>Scan to view online</span>
+            </div>
+            <div className="rx-sign">
+              {rx.next_visit && <div className="rx-next">পরবর্তী সাক্ষাৎ: <b>{fmtDate(rx.next_visit, 'bn')}</b></div>}
+              <div className="rx-sign-line" />
+              <div className="rx-sign-name">{doctor.name}</div>
+              <div className="rx-sign-sub">{doctor.short.split(' · ')[0]}</div>
+            </div>
+          </div>
+        </main>
+      </div>
+
+      <footer className="rx-warn">
+        <span className="rx-warn-k">সতর্কতা:</span>
+        <span>{PAD_WARNING}</span>
+      </footer>
+    </div>
+  )
+})
+
+export default PrescriptionSheet

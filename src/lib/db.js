@@ -1,0 +1,309 @@
+// One data API for the whole app. With Supabase keys configured it talks to Supabase;
+// without them it runs in DEMO mode on the browser's localStorage, so the site can be
+// previewed and tested before any account is set up.
+import { createClient } from '@supabase/supabase-js'
+import { CONFIG, DEMO } from './config'
+import { DEFAULT_SETTINGS, normalizePhone, todayYmd } from './slots'
+import { SAMPLE_STORIES } from './samples'
+
+export const supabase = DEMO ? null : createClient(CONFIG.supabaseUrl, CONFIG.supabaseKey)
+
+const mergeSettings = (s) => ({ ...DEFAULT_SETTINGS, ...(s || {}) })
+const last10 = (p) => String(p || '').replace(/\D/g, '').slice(-10)
+
+/* ------------------------------------------------------------------ */
+/* Supabase backend                                                    */
+/* ------------------------------------------------------------------ */
+function check({ data, error }) {
+  if (error) throw new Error(error.message)
+  return data
+}
+
+const remote = {
+  async getSettings() {
+    const data = check(await supabase.from('clinic_settings').select('data').eq('id', 1).maybeSingle())
+    return mergeSettings(data?.data)
+  },
+  async saveSettings(s) {
+    check(await supabase.from('clinic_settings').upsert({ id: 1, data: s }))
+    return s
+  },
+  async getBookedSlots(date) {
+    const rows = check(await supabase.rpc('get_booked_slots', { p_date: date })) || []
+    return rows.map((r) => (typeof r === 'string' ? r : r.appt_time))
+  },
+  async bookAppointment(a) {
+    const { data, error } = await supabase.rpc('book_appointment', {
+      p_name: a.name, p_phone: normalizePhone(a.phone), p_email: a.email || null,
+      p_date: a.date, p_time: a.time, p_service: a.service || null, p_note: a.note || null,
+    })
+    if (error) {
+      const m = error.message.match(/SLOT_TAKEN|INVALID_[A-Z]+|CLOSED_DAY|PAST_TIME|TOO_MANY_BOOKINGS/)
+      throw new Error(m ? m[0] : error.message)
+    }
+    return data
+  },
+  async listAppointments({ from, to } = {}) {
+    let q = supabase.from('appointments').select('*').order('appt_date').order('appt_time')
+    if (from) q = q.gte('appt_date', from)
+    if (to) q = q.lte('appt_date', to)
+    return check(await q)
+  },
+  async updateAppointment(id, patch) {
+    return check(await supabase.from('appointments').update(patch).eq('id', id).select().single())
+  },
+  async listPatients(q = '') {
+    let query = supabase.from('patients').select('*').order('created_at', { ascending: false }).limit(100)
+    const s = q.trim().replace(/[%,()]/g, '')
+    if (s) query = query.or(`name.ilike.%${s}%,phone.ilike.%${s}%,code.ilike.%${s}%`)
+    return check(await query)
+  },
+  async getPatient(idOrCode) {
+    const isUuid = /^[0-9a-f-]{36}$/i.test(idOrCode)
+    const q = supabase.from('patients').select('*')
+    return check(await (isUuid ? q.eq('id', idOrCode) : q.eq('code', String(idOrCode).trim().toUpperCase())).maybeSingle())
+  },
+  async findPatientByPhone(phone) {
+    const rows = check(await supabase.from('patients').select('*').ilike('phone', `%${last10(phone)}`).limit(1))
+    return rows[0] || null
+  },
+  async savePatient(p) {
+    const row = { ...p, phone: normalizePhone(p.phone) }
+    if (row.id) return check(await supabase.from('patients').update(row).eq('id', row.id).select().single())
+    delete row.id
+    return check(await supabase.from('patients').insert(row).select().single())
+  },
+  async listCases(patientId) {
+    return check(await supabase.from('cases').select('*').eq('patient_id', patientId).order('created_at', { ascending: false }))
+  },
+  async saveCase(c) {
+    if (c.id) return check(await supabase.from('cases').update(c).eq('id', c.id).select().single())
+    const row = { ...c }; delete row.id
+    return check(await supabase.from('cases').insert(row).select().single())
+  },
+  async listPrescriptions({ patientId, limit = 100 } = {}) {
+    let q = supabase.from('prescriptions').select('*, patient:patients(id,code,name,phone)').order('created_at', { ascending: false }).limit(limit)
+    if (patientId) q = q.eq('patient_id', patientId)
+    return check(await q)
+  },
+  async getPrescription(id) {
+    return check(await supabase.from('prescriptions').select('*, patient:patients(*), case:cases(*)').eq('id', id).single())
+  },
+  async savePrescription(rx) {
+    const row = { ...rx }
+    delete row.patient; delete row.case
+    if (row.id) return check(await supabase.from('prescriptions').update(row).eq('id', row.id).select().single())
+    delete row.id
+    return check(await supabase.from('prescriptions').insert(row).select().single())
+  },
+  async listStories({ all = false } = {}) {
+    let q = supabase.from('stories').select('*').order('created_at', { ascending: false })
+    if (!all) q = q.eq('published', true)
+    return check(await q)
+  },
+  async getStory(id) {
+    return check(await supabase.from('stories').select('*').eq('id', id).maybeSingle())
+  },
+  async saveStory(s) {
+    if (s.id) return check(await supabase.from('stories').update(s).eq('id', s.id).select().single())
+    const row = { ...s }; delete row.id
+    return check(await supabase.from('stories').insert(row).select().single())
+  },
+  async deleteStory(id) {
+    check(await supabase.from('stories').delete().eq('id', id))
+  },
+  async uploadImage(file, folder = 'stories') {
+    const blob = await compressImage(file)
+    const path = `${folder}/${crypto.randomUUID()}.jpg`
+    check(await supabase.storage.from('media').upload(path, blob, { contentType: 'image/jpeg', upsert: false }))
+    return supabase.storage.from('media').getPublicUrl(path).data.publicUrl
+  },
+  async portalLookup(code, phone) {
+    const { data, error } = await supabase.rpc('portal_lookup', { p_code: code.trim().toUpperCase(), p_phone: phone })
+    if (error) throw new Error(error.message)
+    return data
+  },
+  async sendSms(appointmentCode) {
+    // Publishable keys go on the apikey header only (they are not JWTs).
+    const r = await fetch(`${CONFIG.supabaseUrl}/functions/v1/send-sms`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', apikey: CONFIG.supabaseKey },
+      body: JSON.stringify({ appointment_code: appointmentCode }),
+    })
+    if (!r.ok) throw new Error(`SMS failed (${r.status})`)
+  },
+  // ---- auth
+  async signIn(email, password) {
+    check(await supabase.auth.signInWithPassword({ email, password }))
+    const ok = check(await supabase.rpc('is_staff'))
+    if (!ok) { await supabase.auth.signOut(); throw new Error('This account is not registered as clinic staff.') }
+  },
+  async signOut() { await supabase.auth.signOut() },
+  async currentUser() {
+    const { data } = await supabase.auth.getSession()
+    if (!data.session) return null
+    const ok = check(await supabase.rpc('is_staff'))
+    return ok ? data.session.user : null
+  },
+}
+
+/* ------------------------------------------------------------------ */
+/* Demo backend (localStorage)                                          */
+/* ------------------------------------------------------------------ */
+const KEY = 'drd_demo_v1'
+let mem = null
+const uid = () => (crypto.randomUUID ? crypto.randomUUID() : String(Date.now() + Math.random()))
+const nowIso = () => new Date().toISOString()
+
+function seed() {
+  const today = todayYmd()
+  const p1 = { id: uid(), code: 'DRD-1001', name: 'Rahima Akter', age: 34, sex: 'F', phone: '+8801711000001', email: '', address: 'Motijheel, Dhaka', blood_group: 'B+', medical_history: 'No known drug allergy', notes: '', created_at: nowIso() }
+  const p2 = { id: uid(), code: 'DRD-1002', name: 'Arian Hossain', age: 9, sex: 'M', phone: '+8801811000002', email: '', address: 'Shantinagar, Dhaka', blood_group: '', medical_history: '', notes: '', created_at: nowIso() }
+  const c1 = { id: uid(), code: 'CS-2001', patient_id: p1.id, title: 'Lower right molar pain', chief_complaint: 'Pain in lower right back tooth for 5 days', status: 'ongoing', notes: '', created_at: nowIso() }
+  const rx1 = {
+    id: uid(), code: 'RX-3001', patient_id: p1.id, case_id: c1.id, doctor: 'rayhan', visit_date: today,
+    cc: 'Pain in lower right back tooth for 5 days', oe: 'Deep caries in 46\nTender on percussion', pmh: 'Nothing significant',
+    treatment_plan: 'RCT followed by crown in 46', advice: 'Soft diet for 2 days\nAvoid chewing on the right side',
+    treatment_done: 'Access opening done in 46',
+    medicines: [
+      { name: 'Cap. Amoxicillin 500 mg', dose: '1+1+1', timing: 'খাবারের পরে', duration: '৫ দিন' },
+      { name: 'Tab. Ketorolac 10 mg', dose: '1+0+1', timing: 'খাবারের পরে', duration: '৩ দিন' },
+    ],
+    next_visit: '', created_at: nowIso(),
+  }
+  return {
+    settings: DEFAULT_SETTINGS,
+    seq: { patient: 1002, case: 2001, rx: 3001, appt: 4001 },
+    patients: [p1, p2],
+    cases: [c1],
+    prescriptions: [rx1],
+    appointments: [
+      { id: uid(), code: 'AP-4001', patient_id: p1.id, name: p1.name, phone: p1.phone, email: '', appt_date: today, appt_time: '18:00', service: 'rct', note: 'Follow-up', status: 'confirmed', created_at: nowIso() },
+    ],
+    stories: SAMPLE_STORIES.map((s) => ({ ...s, id: uid(), created_at: nowIso() })),
+  }
+}
+
+function load() {
+  if (mem) return mem
+  try { mem = JSON.parse(localStorage.getItem(KEY)) } catch { mem = null }
+  if (!mem) { mem = seed(); save() }
+  return mem
+}
+function save() {
+  try { localStorage.setItem(KEY, JSON.stringify(mem)) } catch { /* storage may be full or blocked */ }
+}
+const nextCode = (kind, prefix) => { const d = load(); d.seq[kind] += 1; return `${prefix}-${d.seq[kind]}` }
+const wait = (v) => new Promise((r) => setTimeout(() => r(structuredClone(v)), 120))
+
+function upsert(table, row, kind, prefix) {
+  const d = load()
+  if (row.id) {
+    const i = d[table].findIndex((r) => r.id === row.id)
+    d[table][i] = { ...d[table][i], ...row }
+    save(); return wait(d[table][i])
+  }
+  const r = { ...row, id: uid(), code: nextCode(kind, prefix), created_at: nowIso() }
+  d[table].unshift(r); save(); return wait(r)
+}
+
+const local = {
+  async getSettings() { return wait(mergeSettings(load().settings)) },
+  async saveSettings(s) { load().settings = s; save(); return wait(s) },
+  async getBookedSlots(date) {
+    return wait(load().appointments.filter((a) => a.appt_date === date && a.status !== 'cancelled').map((a) => a.appt_time))
+  },
+  async bookAppointment(a) {
+    const d = load()
+    if (d.appointments.some((x) => x.appt_date === a.date && x.appt_time === a.time && x.status !== 'cancelled')) throw new Error('SLOT_TAKEN')
+    const phone = normalizePhone(a.phone)
+    const pt = d.patients.find((p) => last10(p.phone) === last10(phone))
+    const row = { id: uid(), code: nextCode('appt', 'AP'), patient_id: pt?.id || null, name: a.name, phone, email: a.email || '', appt_date: a.date, appt_time: a.time, service: a.service || '', note: a.note || '', status: 'pending', created_at: nowIso() }
+    d.appointments.push(row); save()
+    return wait({ code: row.code, date: row.appt_date, time: row.appt_time, patient_code: pt?.code || null })
+  },
+  async listAppointments({ from, to } = {}) {
+    return wait(load().appointments
+      .filter((a) => (!from || a.appt_date >= from) && (!to || a.appt_date <= to))
+      .sort((x, y) => (x.appt_date + x.appt_time).localeCompare(y.appt_date + y.appt_time)))
+  },
+  async updateAppointment(id, patch) {
+    const d = load(); const a = d.appointments.find((x) => x.id === id); Object.assign(a, patch); save(); return wait(a)
+  },
+  async listPatients(q = '') {
+    const s = q.trim().toLowerCase()
+    return wait(load().patients.filter((p) => !s || p.name.toLowerCase().includes(s) || p.phone.includes(s) || p.code.toLowerCase().includes(s)))
+  },
+  async getPatient(idOrCode) {
+    const k = String(idOrCode).toUpperCase()
+    return wait(load().patients.find((p) => p.id === idOrCode || p.code === k) || null)
+  },
+  async findPatientByPhone(phone) {
+    return wait(load().patients.find((p) => last10(p.phone) === last10(phone)) || null)
+  },
+  async savePatient(p) { return upsert('patients', { ...p, phone: normalizePhone(p.phone) }, 'patient', 'DRD') },
+  async listCases(patientId) { return wait(load().cases.filter((c) => c.patient_id === patientId)) },
+  async saveCase(c) { return upsert('cases', c, 'case', 'CS') },
+  async listPrescriptions({ patientId, limit = 100 } = {}) {
+    const d = load()
+    return wait(d.prescriptions.filter((r) => !patientId || r.patient_id === patientId).slice(0, limit)
+      .map((r) => ({ ...r, patient: d.patients.find((p) => p.id === r.patient_id) })))
+  },
+  async getPrescription(id) {
+    const d = load(); const r = d.prescriptions.find((x) => x.id === id)
+    if (!r) throw new Error('Prescription not found')
+    return wait({ ...r, patient: d.patients.find((p) => p.id === r.patient_id), case: d.cases.find((c) => c.id === r.case_id) || null })
+  },
+  async savePrescription(rx) {
+    const row = { ...rx }; delete row.patient; delete row.case
+    return upsert('prescriptions', row, 'rx', 'RX')
+  },
+  async listStories({ all = false } = {}) { return wait(load().stories.filter((s) => all || s.published)) },
+  async getStory(id) { return wait(load().stories.find((s) => s.id === id) || null) },
+  async saveStory(s) {
+    const d = load()
+    if (s.id) { const i = d.stories.findIndex((x) => x.id === s.id); d.stories[i] = { ...d.stories[i], ...s }; save(); return wait(d.stories[i]) }
+    const r = { ...s, id: uid(), created_at: nowIso() }; d.stories.unshift(r); save(); return wait(r)
+  },
+  async deleteStory(id) { const d = load(); d.stories = d.stories.filter((s) => s.id !== id); save() },
+  async uploadImage(file) {
+    const blob = await compressImage(file, 900)
+    return new Promise((res) => { const fr = new FileReader(); fr.onload = () => res(fr.result); fr.readAsDataURL(blob) })
+  },
+  async portalLookup(code, phone) {
+    const d = load()
+    const p = d.patients.find((x) => x.code === code.trim().toUpperCase() && last10(x.phone) === last10(phone))
+    if (!p) return wait(null)
+    return wait({
+      patient: p,
+      prescriptions: d.prescriptions.filter((r) => r.patient_id === p.id).map((r) => ({ ...r, case: d.cases.find((c) => c.id === r.case_id) || null })),
+    })
+  },
+  async sendSms() { /* demo: nothing is sent */ },
+  async signIn(email, password) {
+    if (email.trim().toLowerCase() !== 'admin@demo.com' || password !== 'demo1234') throw new Error('Demo login: admin@demo.com / demo1234')
+    try { sessionStorage.setItem('drd_demo_auth', '1') } catch { /* storage blocked */ }
+  },
+  async signOut() { try { sessionStorage.removeItem('drd_demo_auth') } catch { /* storage blocked */ } },
+  async currentUser() {
+    try { return sessionStorage.getItem('drd_demo_auth') ? { email: 'admin@demo.com' } : null } catch { return null }
+  },
+  resetDemo() { mem = seed(); save() },
+}
+
+export const db = DEMO ? local : remote
+
+/* ------------------------------------------------------------------ */
+export async function compressImage(file, maxSide = 1400) {
+  const url = URL.createObjectURL(file)
+  try {
+    const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = url })
+    const scale = Math.min(1, maxSide / Math.max(img.width, img.height))
+    const c = document.createElement('canvas')
+    c.width = Math.round(img.width * scale); c.height = Math.round(img.height * scale)
+    const ctx = c.getContext('2d')
+    ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height)
+    ctx.drawImage(img, 0, 0, c.width, c.height)
+    return await new Promise((res) => c.toBlob(res, 'image/jpeg', 0.85))
+  } finally { URL.revokeObjectURL(url) }
+}

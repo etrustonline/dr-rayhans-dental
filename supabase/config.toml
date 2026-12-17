@@ -1,0 +1,4 @@
+# The website calls this function with the public (publishable) key, which is not a JWT,
+# so the platform JWT check is off; the function protects itself (see index.ts).
+[functions.send-sms]
+verify_jwt = false
