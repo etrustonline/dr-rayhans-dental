@@ -15,6 +15,7 @@ import { Modal, PatientForm } from './Patients'
 const BLANK_MED = { name: '', dose: '', timing: '', duration: '', note: '' }
 
 export function RxList() {
+  const nav = useNavigate()
   const [rows, setRows] = useState(null)
   const [q, setQ] = useState('')
   useEffect(() => { db.listPrescriptions({ limit: 300 }).then(setRows) }, [])
@@ -33,7 +34,7 @@ export function RxList() {
             <thead><tr><th>Rx No</th><th>Date</th><th>Patient</th><th>Complaint</th><th>Doctor</th></tr></thead>
             <tbody>
               {shown.map((r) => (
-                <tr key={r.id} onClick={() => (window.location.hash = `/admin/rx/${r.id}`)}>
+                <tr key={r.id} onClick={() => nav(`/admin/rx/${r.id}`)}>
                   <td><b className="code">{r.code}</b></td>
                   <td>{fmtDate(r.visit_date)}</td>
                   <td>{r.patient?.name} <small className="muted">{r.patient?.code}</small></td>

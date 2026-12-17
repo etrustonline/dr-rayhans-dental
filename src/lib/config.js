@@ -19,6 +19,6 @@ export const DEMO = !(CONFIG.supabaseUrl && CONFIG.supabaseKey)
 
 export function siteBase() {
   if (CONFIG.siteUrl) return CONFIG.siteUrl.replace(/\/$/, '')
-  return window.location.origin + window.location.pathname.replace(/\/$/, '')
+  return window.location.origin
 }
-export const portalLink = (code) => `${siteBase()}/#/portal?id=${encodeURIComponent(code || '')}`
+export const portalLink = (code) => `${siteBase()}/portal?id=${encodeURIComponent(code || '')}`

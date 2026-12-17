@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { Link, NavLink, useLocation } from 'react-router-dom'
+import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom'
 import { useLang } from '../lib/i18n'
 import { CLINIC } from '../lib/clinic'
 import { DEMO } from '../lib/config'
@@ -94,6 +94,7 @@ export function Navbar() {
   const [open, setOpen] = useState(false)
   const [scrolled, setScrolled] = useState(false)
   const loc = useLocation()
+  const navigate = useNavigate()
   useEffect(() => setOpen(false), [loc.pathname, loc.hash])
   useEffect(() => {
     const on = () => setScrolled(window.scrollY > 20)
@@ -116,7 +117,7 @@ export function Navbar() {
           <div className={`nav-links ${open ? 'open' : ''}`}>
             {links.map(([to, label]) =>
               to.includes('#') ? (
-                <a key={to} href={`#${to}`} onClick={(e) => { e.preventDefault(); goSection(to) }}>{label}</a>
+                <a key={to} href={to} onClick={(e) => { e.preventDefault(); setOpen(false); goSection(to, navigate) }}>{label}</a>
               ) : (
                 <NavLink key={to} to={to}>{label}</NavLink>
               ),
@@ -135,12 +136,13 @@ export function Navbar() {
   )
 }
 
-// Section links work from any page (HashRouter paths like /#services).
-export function goSection(to) {
+// Section links (/#services) work from any page.
+export function goSection(to, navigate) {
   const id = to.split('#')[1]
-  const scroll = () => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-  if (window.location.hash.replace(/^#/, '').split('?')[0] === '/' || window.location.hash === '') scroll()
-  else { window.location.hash = '/'; setTimeout(scroll, 350) }
+  if (window.location.pathname === '/') {
+    document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    window.history.replaceState(null, '', `/#${id}`)
+  } else navigate(`/#${id}`)
 }
 
 export function Footer() {

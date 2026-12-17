@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect } from 'react'
-import { HashRouter, Route, Routes, useLocation } from 'react-router-dom'
+import { BrowserRouter, Route, Routes, useLocation } from 'react-router-dom'
 import { LangProvider } from './lib/i18n'
 import { Footer, Navbar, Spinner } from './components/ui'
 import Home from './pages/Home'
@@ -10,8 +10,16 @@ import { StoriesList, StoryDetail } from './pages/Stories'
 const AdminApp = lazy(() => import('./pages/admin/AdminApp'))
 
 function ScrollTop() {
-  const { pathname } = useLocation()
-  useEffect(() => { window.scrollTo(0, 0) }, [pathname])
+  const { pathname, hash } = useLocation()
+  useEffect(() => {
+    if (hash) {
+      // section links such as /#services
+      const id = hash.slice(1)
+      const t = setTimeout(() => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 300)
+      return () => clearTimeout(t)
+    }
+    window.scrollTo(0, 0)
+  }, [pathname, hash])
   return null
 }
 
@@ -28,7 +36,7 @@ function PublicLayout({ children }) {
 export default function App() {
   return (
     <LangProvider>
-      <HashRouter>
+      <BrowserRouter>
         <ScrollTop />
         <Suspense fallback={<div className="admin-loading"><Spinner label="Loading…" /></div>}>
           <Routes>
@@ -40,7 +48,7 @@ export default function App() {
             <Route path="*" element={<PublicLayout><Home /></PublicLayout>} />
           </Routes>
         </Suspense>
-      </HashRouter>
+      </BrowserRouter>
     </LangProvider>
   )
 }

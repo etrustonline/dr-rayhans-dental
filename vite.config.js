@@ -1,11 +1,11 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 
-// base './' lets the built site run from any host or sub-folder (Netlify, Vercel,
-// Cloudflare Pages, GitHub Pages) without extra configuration.
+// Clean URLs (/admin, /book) need the site served from the domain root, plus the
+// SPA fallback in public/_redirects so a refresh on /admin still loads the app.
 export default defineConfig({
   plugins: [react()],
-  base: './',
+  base: '/',
   build: {
     chunkSizeWarningLimit: 900,
   },
