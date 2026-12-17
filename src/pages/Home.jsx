@@ -1,10 +1,10 @@
 import { useEffect, useState, lazy, Suspense } from 'react'
 import { Link } from 'react-router-dom'
 import { useLang } from '../lib/i18n'
-import { CLINIC, DOCTORS, SERVICES } from '../lib/clinic'
+import { CLINIC, DOCTORS, PHOTOS, SERVICES } from '../lib/clinic'
 import { db } from '../lib/db'
 import { BeforeAfter, Reveal, Tilt, LOGO_SRC } from '../components/ui'
-import { Icon, KidSmile, ServiceIcon, Sparkle, ToothMascot } from '../components/Illustrations'
+import { Icon, ServiceIcon, Sparkle, ToothMascot } from '../components/Illustrations'
 
 const ToothScene = lazy(() => import('../components/ToothScene'))
 
@@ -77,6 +77,28 @@ function Services() {
   )
 }
 
+function SmileBand() {
+  const { t } = useLang()
+  return (
+    <section className="smile-band">
+      <img className="smile-bg" src={PHOTOS.smile} alt="" loading="lazy" width="1920" height="1080" />
+      <div className="wrap smile-in">
+        <Reveal className="smile-copy">
+          <span className="kicker kicker-glass"><Sparkle size={14} color="#ff4fa3" /> {CLINIC.taglineBn}</span>
+          <h2>{t('band_title')}</h2>
+          <p>{t('band_sub')}</p>
+          <div className="smile-points">
+            <span><Icon name="checkup" size={16} /> {t('band_p1')}</span>
+            <span><Icon name="rx" size={16} /> {t('band_p2')}</span>
+            <span><Icon name="cal" size={16} /> {t('band_p3')}</span>
+          </div>
+          <Link to="/book" className="btn btn-primary btn-lg">{t('hero_cta')} <Icon name="arrow" /></Link>
+        </Reveal>
+      </div>
+    </section>
+  )
+}
+
 function Kids() {
   const { t } = useLang()
   const tips = [
@@ -92,10 +114,13 @@ function Kids() {
       </div>
       <div className="wrap kids-in">
         <Reveal className="kids-art">
-          <div className="kid-orbit">
-            <KidSmile size={300} />
-            <div className="orbit-mascot om-1"><ToothMascot size={86} prop="brush" /></div>
-            <div className="orbit-mascot om-2"><ToothMascot size={70} mood="wink" /></div>
+          <div className="photo-stack">
+            <Tilt className="photo-main" max={5}>
+              <img src={PHOTOS.kidsDentist} alt="" loading="lazy" width="1600" height="1207" />
+            </Tilt>
+            <div className="photo-sub"><img src={PHOTOS.brushing} alt="" loading="lazy" width="1400" height="1056" /></div>
+            <div className="orbit-mascot om-1"><ToothMascot size={80} prop="brush" /></div>
+            <div className="orbit-mascot om-2"><ToothMascot size={64} mood="wink" /></div>
           </div>
         </Reveal>
         <div>
@@ -198,7 +223,7 @@ function HoursContact() {
   return (
     <section id="contact" className="section contact">
       <div className="wrap contact-grid">
-        <Reveal className="hours-card">
+        <Reveal className="hours-card" style={{ '--room': `url(${PHOTOS.clinicRoom})` }}>
           <span className="kicker">{t('hours_kicker')}</span>
           <h2>{t('hours_title')}</h2>
           <div className="hours-row"><Icon name="cal" /><div><b>{t('hours_days')}</b><small>{t('hours_friday')}</small></div></div>
@@ -233,7 +258,7 @@ function CTA() {
   return (
     <section className="cta">
       <div className="wrap cta-in">
-        <div className="cta-mascots"><ToothMascot size={90} prop="brush" /></div>
+        <div className="cta-tooth"><img src={PHOTOS.tooth3d} alt="" loading="lazy" width="1200" height="1200" /></div>
         <div>
           <h2>{t('cta_title')}</h2>
           <p>{t('cta_sub')}</p>
@@ -249,6 +274,7 @@ export default function Home() {
     <>
       <Hero />
       <Services />
+      <SmileBand />
       <Kids />
       <Doctors />
       <Stories />
