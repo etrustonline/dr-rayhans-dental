@@ -88,7 +88,7 @@ function SmileBand() {
           <h2>{t('band_title')}</h2>
           <p>{t('band_sub')}</p>
           <div className="smile-points">
-            <span><Icon name="checkup" size={16} /> {t('band_p1')}</span>
+            <span><Icon name="shield" size={16} /> {t('band_p1')}</span>
             <span><Icon name="rx" size={16} /> {t('band_p2')}</span>
             <span><Icon name="cal" size={16} /> {t('band_p3')}</span>
           </div>
