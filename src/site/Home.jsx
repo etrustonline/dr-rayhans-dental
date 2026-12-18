@@ -18,9 +18,9 @@ const reduceMotion = () => typeof window !== 'undefined' && window.matchMedia?.(
 function Hero() {
   const { lang } = useLang()
   const slides = [
-    { k: { bn: 'মতিঝিল, ঢাকা · আধুনিক ডেন্টাল কেয়ার', en: 'Motijheel, Dhaka · Modern dental care' }, a: { bn: 'সুন্দর হাসির জন্য', en: 'Specialist dental care' }, b: { bn: 'বিশেষজ্ঞ দন্ত চিকিৎসা', en: 'for a beautiful smile' }, s: { bn: 'ইমপ্লান্ট, অর্থোডন্টিক্স, রুট ক্যানাল, শিশুদের দাঁতের চিকিৎসা ও ওরাল সার্জারি — অভিজ্ঞ ওরাল ও ডেন্টাল সার্জনদের হাতে।', en: 'Implants, orthodontics, root canal, children’s dentistry and oral surgery — by experienced oral & dental surgeons.' }, media: 'tooth' },
-    { k: { bn: 'ঝকঝকে, জীবাণুমুক্ত চেম্বার', en: 'Spotless, sterile clinic' }, a: { bn: 'আধুনিক যন্ত্রে', en: 'Modern equipment,' }, b: { bn: 'আরামদায়ক চিকিৎসা', en: 'comfortable care' }, s: { bn: 'প্রতিটি রোগীর জন্য জীবাণুমুক্ত যন্ত্র, আরামদায়ক পরিবেশ আর ধাপে ধাপে বুঝিয়ে চিকিৎসা।', en: 'Sterile instruments for every patient, a calm room and every step explained.' }, media: PHOTOS.clinicRoom },
-    { k: { bn: 'কিডস কর্নার', en: 'Kids corner' }, a: { bn: 'ছোট্ট দাঁতের', en: 'Little teeth,' }, b: { bn: 'বড় যত্ন', en: 'big care' }, s: { bn: 'খেলার ছলে, ভয় না দেখিয়ে শিশুদের দাঁতের চিকিৎসা — যাতে ডেন্টিস্টের কাছে আসতে শিশুর ভালো লাগে।', en: 'Playful, fear-free care so children enjoy visiting the dentist.' }, media: PHOTOS.kidsDentist },
+    { k: { bn: 'মতিঝিল, ঢাকা · আধুনিক ডেন্টাল কেয়ার', en: 'Motijheel, Dhaka · Modern dental care' }, a: { bn: 'সুন্দর হাসির জন্য', en: 'Specialist dental care' }, b: { bn: 'বিশেষজ্ঞ দন্ত চিকিৎসা', en: 'for a beautiful smile' }, s: { bn: 'ইমপ্লান্ট, অর্থোডন্টিক্স, রুট ক্যানাল, শিশুদের দাঁতের চিকিৎসা ও ওরাল সার্জারি — অভিজ্ঞ ওরাল ও ডেন্টাল সার্জনদের হাতে।', en: 'Implants, orthodontics, root canal, children’s dentistry and oral surgery — by experienced oral & dental surgeons.' }, media: PHOTOS.clinic },
+    { k: { bn: 'ঝকঝকে, জীবাণুমুক্ত চেম্বার', en: 'Spotless, sterile clinic' }, a: { bn: 'আধুনিক যন্ত্রে', en: 'Modern equipment,' }, b: { bn: 'আরামদায়ক চিকিৎসা', en: 'comfortable care' }, s: { bn: 'প্রতিটি রোগীর জন্য জীবাণুমুক্ত যন্ত্র, আরামদায়ক পরিবেশ আর ধাপে ধাপে বুঝিয়ে চিকিৎসা।', en: 'Sterile instruments for every patient, a calm room and every step explained.' }, media: PHOTOS.instruments },
+    { k: { bn: 'কিডস কর্নার', en: 'Kids corner' }, a: { bn: 'ছোট্ট দাঁতের', en: 'Little teeth,' }, b: { bn: 'বড় যত্ন', en: 'big care' }, s: { bn: 'খেলার ছলে, ভয় না দেখিয়ে শিশুদের দাঁতের চিকিৎসা — যাতে ডেন্টিস্টের কাছে আসতে শিশুর ভালো লাগে।', en: 'Playful, fear-free care so children enjoy visiting the dentist.' }, media: PHOTOS.kidsChair },
   ]
   const motion = !reduceMotion()
   return (
@@ -53,7 +53,7 @@ function Hero() {
                       <Suspense fallback={<img src={PHOTOS.tooth3d} alt="" className="absolute inset-0 h-full w-full object-cover" />}><ToothScene className="absolute inset-0 h-full w-full" /></Suspense>
                     </div>
                   ) : (
-                    <Photo src={s.media} alt="" className="aspect-[5/4] w-full" rounded="rounded-[28px]" eager={i === 1} />
+                    <Photo src={s.media} alt="" className="aspect-[5/4] w-full" rounded="rounded-[28px]" eager={i === 0} />
                   )}
                 </div>
               </div>
@@ -134,7 +134,7 @@ function Why() {
   return (
     <section className="bg-bg">
       <div className="s-wrap flex flex-wrap items-center gap-12 py-20">
-        <Photo src={PHOTOS.smile} alt={lang === 'bn' ? 'আত্মবিশ্বাসী হাসি' : 'A confident smile'} className="aspect-[4/3] min-w-0 flex-[1_1_420px]" />
+        <Photo src={PHOTOS.exam} alt={lang === 'bn' ? 'চিকিৎসক রোগীর দাঁত পরীক্ষা করছেন' : 'A dentist examining a patient'} className="aspect-[4/3] min-w-0 flex-[1_1_420px]" />
         <div className="flex min-w-0 flex-[1_1_420px] flex-col gap-6">
           <SectionHead center={false} kicker={lang === 'bn' ? 'কেন আমাদের বেছে নেবেন' : 'Why us'} title={lang === 'bn' ? 'নিরাপদ, আধুনিক ও যত্নশীল চিকিৎসা' : 'Safe, modern and caring'} />
           <div className="flex flex-col gap-5">

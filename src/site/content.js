@@ -15,7 +15,7 @@ export const SERVICE_CATS = {
 // photo: a key of PHOTOS in lib/clinic.js, or null for the drawn placeholder
 export const SERVICES = [
   {
-    slug: 'checkup', icon: 'shield', cat: 'general', photo: 'clinicRoom',
+    slug: 'checkup', icon: 'shield', cat: 'general', photo: 'checkup',
     name: { bn: 'চেকআপ ও পরামর্শ', en: 'Check-up & consultation' },
     short: { bn: 'দাঁত ও মুখের পূর্ণাঙ্গ পরীক্ষা, প্রয়োজনে এক্স-রে, আর লিখিত চিকিৎসা পরিকল্পনা।', en: 'A full mouth examination, X-rays if needed, and a written treatment plan.' },
     when: { bn: ['৬ মাস বা তার বেশি সময় চেকআপ হয়নি', 'দাঁতে ব্যথা, শিরশির বা মাড়িতে রক্ত', 'কোন চিকিৎসা লাগবে বুঝতে পারছেন না'], en: ['No check-up in the last 6 months', 'Toothache, sensitivity or bleeding gums', 'Not sure which treatment you need'] },
@@ -23,7 +23,7 @@ export const SERVICES = [
     after: { bn: ['দিনে ২ বার ব্রাশ ও ফ্লস করুন', '৬ মাস পর আবার চেকআপ'], en: ['Brush twice a day and floss', 'Come back for a check-up in 6 months'] },
   },
   {
-    slug: 'scaling', icon: 'sparkle', cat: 'general', photo: 'smile',
+    slug: 'scaling', icon: 'sparkle', cat: 'general', photo: 'scaling',
     name: { bn: 'স্কেলিং ও পলিশিং', en: 'Scaling & polishing' },
     short: { bn: 'দাঁতে জমা পাথর ও দাগ পরিষ্কার করে মাড়ির রোগ প্রতিরোধ।', en: 'Removes tartar and stains to prevent gum disease.' },
     when: { bn: ['দাঁতের গোড়ায় হলুদ-বাদামি শক্ত স্তর', 'ব্রাশ করলে মাড়ি দিয়ে রক্ত পড়ে', 'মুখে দুর্গন্ধ থাকে'], en: ['Hard yellow-brown deposits at the gum line', 'Gums bleed when brushing', 'Persistent bad breath'] },
@@ -31,7 +31,7 @@ export const SERVICES = [
     after: { bn: ['কয়েক দিন হালকা শিরশির স্বাভাবিক', 'বছরে ১-২ বার করানো ভালো'], en: ['Mild sensitivity for a few days is normal', 'Best done once or twice a year'] },
   },
   {
-    slug: 'root-canal', icon: 'root', cat: 'treatment', photo: 'tooth3d',
+    slug: 'root-canal', icon: 'root', cat: 'treatment', photo: 'rootcanal',
     name: { bn: 'রুট ক্যানাল', en: 'Root canal treatment' },
     short: { bn: 'সংক্রমিত বা তীব্র ব্যথার দাঁত না তুলে ভেতর থেকে পরিষ্কার করে বাঁচানো।', en: 'Saves an infected or very painful tooth by cleaning it from inside.' },
     when: { bn: ['দাঁতে তীব্র বা থেমে থেমে ব্যথা, বিশেষ করে রাতে', 'গরম-ঠান্ডায় অনেকক্ষণ ব্যথা থাকে', 'দাঁতের পাশে মাড়িতে ফোলা বা পুঁজের দানা', 'গভীর পোকা যা স্নায়ু পর্যন্ত গেছে'], en: ['Severe or throbbing pain, especially at night', 'Pain to hot or cold that lingers', 'Swelling or a pimple on the gum next to the tooth', 'Deep decay that has reached the nerve'] },
@@ -40,7 +40,7 @@ export const SERVICES = [
     faq: { bn: [['রুট ক্যানাল কি ব্যথাদায়ক?', 'অবশ করে করা হয়, তাই চিকিৎসার সময় সাধারণত ব্যথা লাগে না।'], ['কয় দিনে শেষ হয়?', 'দাঁতের অবস্থা অনুযায়ী এক থেকে কয়েকটি সিটিং — পরীক্ষার পর ডাক্তার জানাবেন।'], ['দাঁত তুলে ফেলাই কি সহজ নয়?', 'নিজের দাঁত বাঁচানো সাধারণত ভালো — তুলে ফেললে পাশের দাঁত সরে যেতে পারে।']], en: [['Is a root canal painful?', 'It is done under local anaesthetic, so it is usually painless.'], ['How many visits?', 'One to a few, depending on the tooth — the doctor will tell you after the exam.'], ['Isn’t extraction easier?', 'Keeping your own tooth is usually better; gaps let other teeth drift.']] },
   },
   {
-    slug: 'implant', icon: 'implant', cat: 'replace', photo: null,
+    slug: 'implant', icon: 'implant', cat: 'replace', photo: 'implant',
     name: { bn: 'ডেন্টাল ইমপ্লান্ট', en: 'Dental implants' },
     short: { bn: 'হারানো দাঁতের জায়গায় চোয়ালে স্থায়ী শিকড় বসিয়ে প্রাকৃতিক দাঁতের মতো নতুন দাঁত।', en: 'A permanent root in the jaw carries a natural-looking new tooth.' },
     when: { bn: ['এক বা একাধিক দাঁত নেই', 'নড়বড়ে নকল দাঁতে সমস্যা', 'পাশের দাঁত না কেটে দাঁত বসাতে চান'], en: ['One or more teeth missing', 'Loose dentures are a problem', 'You want a tooth without cutting the neighbours'] },
@@ -48,7 +48,7 @@ export const SERVICES = [
     after: { bn: ['প্রথম কয়েক দিন নরম খাবার', 'ধূমপান এড়িয়ে চলুন', 'নিয়মিত চেকআপে আসুন'], en: ['Soft food for the first few days', 'Avoid smoking', 'Keep your check-ups'] },
   },
   {
-    slug: 'orthodontics', icon: 'braces', cat: 'cosmetic', photo: 'smile',
+    slug: 'orthodontics', icon: 'braces', cat: 'cosmetic', photo: 'braces',
     name: { bn: 'অর্থোডন্টিক্স (ব্রেস)', en: 'Orthodontics (braces)' },
     short: { bn: 'আঁকাবাঁকা, উঁচু বা ফাঁকা দাঁত ধীরে ধীরে সোজা করে সুন্দর ও কার্যকর হাসি।', en: 'Gradually straightens crooked, crowded or gapped teeth.' },
     when: { bn: ['দাঁত আঁকাবাঁকা বা উঁচু', 'দাঁতের মাঝে ফাঁক', 'উপর-নিচের দাঁত ঠিকমতো মেলে না'], en: ['Crooked or protruding teeth', 'Gaps between teeth', 'Upper and lower teeth do not meet well'] },
@@ -56,7 +56,7 @@ export const SERVICES = [
     after: { bn: ['শক্ত ও আঠালো খাবার এড়িয়ে চলুন', 'প্রতিবার খাওয়ার পর ব্রাশ করুন'], en: ['Avoid hard and sticky food', 'Brush after every meal'] },
   },
   {
-    slug: 'kids', icon: 'kid', cat: 'kids', photo: 'kidsDentist',
+    slug: 'kids', icon: 'kid', cat: 'kids', photo: 'kidsChair',
     name: { bn: 'শিশুদের দাঁতের চিকিৎসা', en: 'Children’s dentistry' },
     short: { bn: 'শিশুদের দাঁতের পোকা, ফিলিং, ফ্লোরাইড ও নিয়মিত চেকআপ — ভয়হীন পরিবেশে।', en: 'Check-ups, fillings and fluoride for children, without fear.' },
     when: { bn: ['প্রথম দাঁত ওঠার পর প্রথম চেকআপ', 'দুধদাঁতে কালো দাগ বা গর্ত', 'দাঁতে আঘাত লেগেছে'], en: ['First check-up after the first tooth', 'Dark spots or holes in baby teeth', 'A knocked or broken tooth'] },
@@ -64,7 +64,7 @@ export const SERVICES = [
     after: { bn: ['মিষ্টি কম, পানি বেশি', '৬ মাসে একবার চেকআপ'], en: ['Less sugar, more water', 'A check-up every 6 months'] },
   },
   {
-    slug: 'oral-surgery', icon: 'surgery', cat: 'surgery', photo: null,
+    slug: 'oral-surgery', icon: 'surgery', cat: 'surgery', photo: 'surgery',
     name: { bn: 'ওরাল ও ম্যাক্সিলোফেসিয়াল সার্জারি', en: 'Oral & maxillofacial surgery' },
     short: { bn: 'আটকে থাকা আক্কেল দাঁত, সিস্ট, চোয়ালের আঘাত ও মুখের জটিল অপারেশন।', en: 'Impacted wisdom teeth, cysts, jaw injuries and complex mouth surgery.' },
     when: { bn: ['আক্কেল দাঁতে বারবার ব্যথা ও ফোলা', 'মুখে বা চোয়ালে গাঁট বা সিস্ট', 'দুর্ঘটনায় চোয়াল বা দাঁতে আঘাত'], en: ['Repeated pain and swelling around a wisdom tooth', 'A lump or cyst in the mouth or jaw', 'Injury to the jaw or teeth'] },
@@ -72,7 +72,7 @@ export const SERVICES = [
     after: { bn: ['প্রথম দিন বাইরে থেকে ঠান্ডা সেঁক', '২৪ ঘণ্টা জোরে কুলি বা থুতু ফেলবেন না', 'ডাক্তারের দেওয়া ওষুধ নিয়ম মেনে খাবেন'], en: ['Cold compress outside the cheek on day one', 'No strong rinsing or spitting for 24 hours', 'Take the prescribed medicines as directed'] },
   },
   {
-    slug: 'filling', icon: 'filling', cat: 'treatment', photo: null,
+    slug: 'filling', icon: 'filling', cat: 'treatment', photo: 'filling',
     name: { bn: 'ফিলিং', en: 'Fillings' },
     short: { bn: 'দাঁতের রঙের সাথে মিলিয়ে কম্পোজিট ফিলিং দিয়ে পোকা বা গর্ত ভরাট।', en: 'Tooth-coloured composite fillings repair decay and holes.' },
     when: { bn: ['দাঁতে কালো দাগ বা গর্ত', 'খাবার আটকে যায়', 'মিষ্টি বা ঠান্ডায় শিরশির'], en: ['A dark spot or hole', 'Food gets stuck', 'Sensitivity to sweet or cold'] },
@@ -80,7 +80,7 @@ export const SERVICES = [
     after: { bn: ['অবশ ভাব কাটার পর খাবেন', 'কয়েক দিন হালকা শিরশির হতে পারে'], en: ['Eat after the numbness wears off', 'Mild sensitivity for a few days can happen'] },
   },
   {
-    slug: 'crown-bridge', icon: 'crown', cat: 'replace', photo: null,
+    slug: 'crown-bridge', icon: 'crown', cat: 'replace', photo: 'crown',
     name: { bn: 'ক্যাপ ও ব্রিজ', en: 'Crowns & bridges' },
     short: { bn: 'রুট ক্যানাল করা বা ভাঙা দাঁতে মজবুত ক্যাপ, আর হারানো দাঁতে ব্রিজ।', en: 'Strong crowns for weak teeth and bridges for missing ones.' },
     when: { bn: ['রুট ক্যানালের পর', 'দাঁত ভেঙে গেছে বা অনেক বড় ফিলিং', 'একটি দাঁত নেই, পাশে সুস্থ দাঁত আছে'], en: ['After a root canal', 'A broken tooth or very large filling', 'One missing tooth with healthy neighbours'] },
@@ -88,7 +88,7 @@ export const SERVICES = [
     after: { bn: ['খুব শক্ত জিনিস কামড়াবেন না', 'ক্যাপের চারপাশ ভালো করে পরিষ্কার রাখুন'], en: ['Do not bite very hard objects', 'Keep the edges clean'] },
   },
   {
-    slug: 'whitening', icon: 'sparkle', cat: 'cosmetic', photo: 'smile',
+    slug: 'whitening', icon: 'sparkle', cat: 'cosmetic', photo: 'whitening',
     name: { bn: 'দাঁত সাদা করা', en: 'Teeth whitening' },
     short: { bn: 'নিরাপদ পদ্ধতিতে দাঁতের হলদেটে ভাব কমিয়ে উজ্জ্বল হাসি।', en: 'Safely lightens yellowed teeth for a brighter smile.' },
     when: { bn: ['চা, কফি বা পানে দাঁত হলদেটে', 'বিশেষ অনুষ্ঠানের আগে', 'স্কেলিংয়ের পরেও দাগ থাকে'], en: ['Yellowing from tea, coffee or paan', 'Before a special occasion', 'Stains remain after scaling'] },

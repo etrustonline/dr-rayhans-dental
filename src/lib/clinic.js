@@ -106,12 +106,16 @@ export const SERVICE_LABELS = {
   kids: 'Kids', surgery: 'Oral Surgery', filling: 'Filling', crown: 'Crown & Bridge', whitening: 'Whitening',
 }
 
-// Premium photos (AI-generated for the site, stored in the clinic's own Supabase storage).
-const PHOTO_BASE = 'https://dsuxyzvmxnxtxajfzusb.supabase.co/storage/v1/object/public/media/site/'
+// Site photos: AI-generated (ImagineArt) until the clinic's own photos arrive.
+// photo-map.json is rewritten at build time to point at self-hosted copies in /img.
+import PHOTO_MAP from './photo-map.json'
+const OLD_BASE = 'https://dsuxyzvmxnxtxajfzusb.supabase.co/storage/v1/object/public/media/site/'
 export const PHOTOS = {
-  kidsDentist: PHOTO_BASE + 'kids-dentist.webp',
-  brushing: PHOTO_BASE + 'mother-child-brushing.webp',
-  clinicRoom: PHOTO_BASE + 'clinic-room.webp',
-  smile: PHOTO_BASE + 'smile-closeup.webp',
-  tooth3d: PHOTO_BASE + 'tooth-3d.webp',
+  ...PHOTO_MAP,
+  // older names, still used by a few pages
+  kidsDentist: PHOTO_MAP.kidsChair,
+  brushing: PHOTO_MAP.brushingHome,
+  clinicRoom: PHOTO_MAP.clinic,
+  smile: PHOTO_MAP.smileMan,
+  tooth3d: OLD_BASE + 'tooth-3d.webp',
 }
