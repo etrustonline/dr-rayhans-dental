@@ -175,7 +175,7 @@ const remote = {
   },
   async listAllBilling() {
     const bills = check(await supabase.from('bills').select('*, installments(*), patient:patients(id,code,name,phone)').neq('status', 'cancelled').order('created_at', { ascending: false }).limit(3000))
-    const payments = check(await supabase.from('payments').select('id, bill_id, patient_id, amount, paid_at').limit(10000))
+    const payments = check(await supabase.from('payments').select('id, code, bill_id, patient_id, amount, method, paid_at, note, created_at, patient:patients(id,code,name,phone)').order('paid_at', { ascending: false }).limit(10000))
     return { bills, payments }
   },
   async saveBill(bill, installments) {
@@ -362,7 +362,7 @@ const local = {
   async listAllBilling() {
     const d = load(); d.bills ||= []; d.installments ||= []; d.payments ||= []
     const pt = (id) => { const p = d.patients.find((x) => x.id === id); return p && { id: p.id, code: p.code, name: p.name, phone: p.phone } }
-    return wait({ bills: d.bills.filter((b) => b.status !== 'cancelled').map((b) => ({ ...b, installments: d.installments.filter((i) => i.bill_id === b.id), patient: pt(b.patient_id) })), payments: d.payments })
+    return wait({ bills: d.bills.filter((b) => b.status !== 'cancelled').map((b) => ({ ...b, installments: d.installments.filter((i) => i.bill_id === b.id), patient: pt(b.patient_id) })), payments: [...d.payments].sort((a, b) => b.paid_at.localeCompare(a.paid_at)).map((p) => ({ ...p, patient: pt(p.patient_id) })) })
   },
   async saveBill(bill, installments) {
     const d = load(); d.bills ||= []; d.installments ||= []; d.seq.bill ||= 5000

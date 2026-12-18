@@ -12,7 +12,7 @@ import { PatientDetail, Patients } from './Patients'
 import { RxEditor, RxList, RxView } from './Rx'
 import StoriesAdmin from './StoriesAdmin'
 import Medicines from './Medicines'
-import Dues from './Billing'
+import Dues, { MoneyPanel } from './Billing'
 
 export default function AdminApp() {
   const [user, setUser] = useState(undefined)
@@ -141,7 +141,7 @@ function Shell({ user, onOut }) {
     ['patients', 'user', 'Patients'],
     ['scan', 'qr', 'QR Scan'],
     ['rx', 'rx', 'Prescriptions'],
-    ['dues', 'wallet', 'বাকির হিসাব'],
+    ['dues', 'wallet', 'টাকার হিসাব'],
     ['medicines', 'pill', 'ওষুধের তালিকা'],
     ['stories', 'image', 'Before / After'],
     ['settings', 'gear', 'Settings'],
@@ -248,6 +248,7 @@ function Dashboard() {
           ))}
         </div>
       </div>
+      <MoneyPanel />
     </div>
   )
 }

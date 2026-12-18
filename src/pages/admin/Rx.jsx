@@ -12,7 +12,7 @@ import { FitSheet, Spinner, Toast } from '../../components/ui'
 import { Icon } from '../../components/Illustrations'
 import { Modal, PatientForm } from './Patients'
 import { AdviceBox, Choice, ComplaintBox, complaintItems, DoseControl, DURATIONS, MedicineSearch, numbered, TIMINGS } from './RxTools'
-import { DueBadge } from './Billing'
+import { DueBadge, PatientBilling } from './Billing'
 
 const BLANK_MED = { name: '', dose: '', timing: 'খাবারের পরে', duration: '', note: '' }
 
@@ -228,12 +228,25 @@ export function RxEditor() {
             <div className="rxt-advice-wrap"><h3>পরামর্শ · Advice</h3><AdviceBox value={rx.advice} onChange={(v) => setRx({ ...rx, advice: v })} /></div>
             <label className="mt">Next visit<input type="date" {...f('next_visit')} /></label>
           </div>
+          <StaffMoney patient={patient} suggestTitle={(rx.treatment_done || rx.treatment_plan || '').split('\n')[0]} />
         </div>
         <div className="rx-preview">
           <div className="preview-label">Live preview</div>
           <FitSheet><PrescriptionSheet rx={{ ...rx, case: caseObj }} patient={patient} /></FitSheet>
         </div>
       </div>
+    </div>
+  )
+}
+
+// Money for this patient, shown to the doctor and staff only. It sits outside the prescription sheet,
+// so it is never printed, made into the PDF, sent on WhatsApp or shown in the patient portal.
+function StaffMoney({ patient, suggestTitle }) {
+  if (!patient?.id) return null
+  return (
+    <div className="staff-only">
+      <div className="staff-only-note"><Icon name="shield" size={15} /> শুধু ডাক্তার ও স্টাফ দেখবেন: এই অংশ প্রেসক্রিপশনে ছাপা হয় না, রোগীর কাছে যায় না।</div>
+      <PatientBilling patient={patient} suggestTitle={suggestTitle} />
     </div>
   )
 }
@@ -283,6 +296,7 @@ export function RxView() {
       <div className="sheet-stage">
         <FitSheet><div className="print-area"><PrescriptionSheet ref={ref} rx={rx} patient={p} /></div></FitSheet>
       </div>
+      <StaffMoney patient={p} suggestTitle={(rx.treatment_done || rx.treatment_plan || '').split('\n')[0]} />
       <Toast msg={msg} onDone={() => setMsg('')} />
     </div>
   )

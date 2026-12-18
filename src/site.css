@@ -600,3 +600,19 @@ html:lang(en) body {
 }
 .rxt-ai { font-size: .85rem; color: var(--muted); margin: .3rem 0; }
 .rxt-ai.ok { color: #1a7f45; }
+.money-stats .stat { text-decoration: none; color: inherit; }
+.money-stats .ok { color: #1a7f45; } .money-stats .bad, .mini-row .bad { color: #b3261e; }
+.dash-money-head { margin-top: 1.6rem; }
+.money-tabs { display: flex; gap: .4rem; margin: 1rem 0 .6rem; }
+.money-tabs button { border: 1px solid var(--line, #e3e8f0); background: var(--card, #fff); border-radius: 999px; padding: .45rem 1rem; cursor: pointer; font: inherit; }
+.money-tabs button.on { background: #1565d8; color: #fff; border-color: #1565d8; }
+.paid-filter { display: flex; gap: .8rem; align-items: center; flex-wrap: wrap; margin-bottom: .7rem; }
+.paid-total { background: var(--bg2, #f6f8fc); border-radius: 12px; padding: .6rem .8rem; margin-bottom: .6rem; }
+.paid-total b { font-size: 1.15rem; color: #1a7f45; }
+.paid-row { display: grid; grid-template-columns: 110px 1fr auto auto 90px; gap: .8rem; align-items: center; padding: .55rem .3rem; border-top: 1px solid var(--line, #e3e8f0); text-decoration: none; color: inherit; }
+.paid-row b:last-child { text-align: right; }
+@media (max-width: 700px) { .paid-row { grid-template-columns: 1fr auto; } .paid-row > span:first-child, .paid-row > small { display: none; } }
+.staff-only { margin-top: 1rem; }
+.staff-only-note { display: flex; align-items: center; gap: .4rem; font-size: .85rem; color: #6b4a00; background: #fff6e0; border: 1px solid #f3d48a; border-radius: 12px; padding: .45rem .7rem; margin-bottom: .5rem; }
+[data-theme='dark'] .staff-only-note { background: #33290f; color: #f5dc9c; border-color: #5c4a1a; }
+@media print { .staff-only, .due-pill { display: none !important; } }

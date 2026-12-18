@@ -25,7 +25,7 @@ export function DueBadge({ patientId }) {
 }
 
 /* Billing panel on the patient page. */
-export function PatientBilling({ patient }) {
+export function PatientBilling({ patient, suggestTitle = '' }) {
   const [data, setData] = useState(null)
   const [billForm, setBillForm] = useState(null)
   const [payFor, setPayFor] = useState(null)
@@ -105,7 +105,7 @@ export function PatientBilling({ patient }) {
         )
       })}
 
-      {billForm && <BillForm patient={patient} bill={billForm.id ? billForm : null} onClose={() => setBillForm(null)}
+      {billForm && <BillForm patient={patient} suggestTitle={suggestTitle} bill={billForm.id ? billForm : null} onClose={() => setBillForm(null)}
         onSaved={(msg) => { setBillForm(null); setToast(msg); load() }} />}
       {payFor && <PaymentForm patient={patient} bill={payFor.bill} s={payFor.s} onClose={() => setPayFor(null)}
         onSaved={(msg) => { setPayFor(null); setToast(msg); load() }} />}
@@ -114,12 +114,12 @@ export function PatientBilling({ patient }) {
   )
 }
 
-function BillForm({ patient, bill, onClose, onSaved }) {
+function BillForm({ patient, bill, onClose, onSaved, suggestTitle = '' }) {
   const today = todayYmd()
   const editing = !!bill
   const old = bill?.installments?.length ? [...bill.installments].sort((a, b) => a.seq - b.seq) : null
   const [f, setF] = useState(() => ({
-    title: bill?.title || '', amount: bill ? String(bill.amount) : '', discount: bill ? String(bill.discount || '') : '', note: bill?.note || '',
+    title: bill?.title || suggestTitle || '', amount: bill ? String(bill.amount) : '', discount: bill ? String(bill.discount || '') : '', note: bill?.note || '',
     plan: old ? (old.length === 1 ? 'full' : old[0].due_date ? 'dates' : 'visits') : 'full',
     count: old ? old.length : 3, first: old?.[0]?.due_date || today, gap: 1, unit: 'month',
     payNow: '', method: 'cash',
@@ -240,34 +240,59 @@ function PaymentForm({ patient, bill, s, onClose, onSaved }) {
   )
 }
 
-/* All patients who still owe money. */
+/* Shared numbers for the dashboard and the money page. */
+export function moneyOverview(data, today) {
+  const month = today.slice(0, 7)
+  const pays = data.payments || []
+  const sumP = (f) => pays.filter(f).reduce((s, p) => s + (Number(p.amount) || 0), 0)
+  const byPt = new Map()
+  for (const b of data.bills || []) {
+    if (!b.patient) continue
+    const e = byPt.get(b.patient.id) || { patient: b.patient, bills: [] }
+    e.bills.push(b); byPt.set(b.patient.id, e)
+  }
+  const dues = [...byPt.values()].map((e) => ({ ...e, sum: patientSummary(e.bills, pays.filter((p) => p.patient_id === e.patient.id), today) })).filter((e) => e.sum.due > 0)
+  const dueNow = dues.filter((e) => e.sum.overdue > 0 || (e.sum.next?.due_date && e.sum.next.due_date <= today))
+  return {
+    today: sumP((p) => p.paid_at === today), month: sumP((p) => (p.paid_at || '').startsWith(month)),
+    due: dues.reduce((s, e) => s + e.sum.due, 0), overdue: dues.reduce((s, e) => s + e.sum.overdue, 0),
+    dues, dueNow, recent: pays.slice(0, 6),
+  }
+}
+
+/* Money page: who still owes (বাকি) and what came in (জমা). */
 export default function Dues() {
   const [data, setData] = useState(null)
+  const [tab, setTab] = useState(() => (new URLSearchParams(window.location.search).get('tab') === 'paid' ? 'paid' : 'due'))
   const [q, setQ] = useState('')
   const today = todayYmd()
+  const [range, setRange] = useState({ from: today, to: today, preset: 'today' })
   useEffect(() => { db.listAllBilling().then(setData).catch((e) => setData({ error: e.message })) }, [])
-  const rows = useMemo(() => {
-    if (!data?.bills) return []
-    const byPt = new Map()
-    for (const b of data.bills) {
-      if (!b.patient) continue
-      const e = byPt.get(b.patient.id) || { patient: b.patient, bills: [] }
-      e.bills.push(b); byPt.set(b.patient.id, e)
-    }
-    return [...byPt.values()].map((e) => ({ ...e, sum: patientSummary(e.bills, data.payments.filter((p) => p.patient_id === e.patient.id), today) }))
-      .filter((e) => e.sum.due > 0)
-      .filter((e) => !q || `${e.patient.name} ${e.patient.code} ${e.patient.phone}`.toLowerCase().includes(q.toLowerCase()))
-      .sort((a, b) => (b.sum.overdue > 0) - (a.sum.overdue > 0) || (a.sum.next?.due_date || '9999').localeCompare(b.sum.next?.due_date || '9999') || b.sum.due - a.sum.due)
-  }, [data, q, today])
-  const totalDue = rows.reduce((s, r) => s + r.sum.due, 0)
+  const ov = useMemo(() => (data?.bills ? moneyOverview(data, today) : null), [data, today])
+  const match = (p) => !q || `${p?.name} ${p?.code} ${p?.phone}`.toLowerCase().includes(q.toLowerCase())
+  const rows = useMemo(() => (ov ? ov.dues.filter((e) => match(e.patient))
+    .sort((a, b) => (b.sum.overdue > 0) - (a.sum.overdue > 0) || (a.sum.next?.due_date || '9999').localeCompare(b.sum.next?.due_date || '9999') || b.sum.due - a.sum.due) : []), [ov, q]) // eslint-disable-line react-hooks/exhaustive-deps
+  const paid = useMemo(() => (data?.payments || []).filter((p) => p.paid_at >= range.from && p.paid_at <= range.to && match(p.patient)), [data, range, q]) // eslint-disable-line react-hooks/exhaustive-deps
+  const paidTotal = paid.reduce((s, p) => s + (Number(p.amount) || 0), 0)
+  const byMethod = METHODS.map(([k, l]) => [l, paid.filter((p) => p.method === k).reduce((s, p) => s + Number(p.amount), 0)]).filter(([, v]) => v > 0)
+  const preset = (k) => {
+    const month = `${today.slice(0, 7)}-01`
+    setRange(k === 'today' ? { from: today, to: today, preset: k } : k === 'month' ? { from: month, to: today, preset: k } : { ...range, preset: 'custom' })
+  }
 
   if (!data) return <Spinner label="লোড হচ্ছে…" />
   if (data.error) return <div className="err">{data.error}</div>
   return (
     <div>
-      <div className="title-row"><h1 className="admin-h1">বাকির হিসাব</h1><div className="muted">মোট বাকি <b>{taka(totalDue)}</b> · {toBnNum(rows.length)} জন রোগী</div></div>
+      <div className="title-row"><h1 className="admin-h1">টাকার হিসাব</h1></div>
+      <MoneyStats ov={ov} />
+      <div className="money-tabs">
+        <button className={tab === 'due' ? 'on' : ''} onClick={() => setTab('due')}>বাকি ({toBnNum(rows.length)} জন)</button>
+        <button className={tab === 'paid' ? 'on' : ''} onClick={() => setTab('paid')}>জমা</button>
+      </div>
       <div className="quick-find"><Icon name="search" /><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="নাম, আইডি বা মোবাইল" /></div>
-      {rows.length === 0 ? <p className="muted panel">কোনো বাকি নেই।</p> : (
+
+      {tab === 'due' && (rows.length === 0 ? <p className="muted panel">কোনো বাকি নেই।</p> : (
         <div className="dues-list">
           {rows.map(({ patient: p, sum }) => (
             <Link key={p.id} to={`/admin/patients/${p.id}#billing`} className={`dues-row ${sum.overdue > 0 ? 'over' : ''}`}>
@@ -277,7 +302,75 @@ export default function Dues() {
             </Link>
           ))}
         </div>
+      ))}
+
+      {tab === 'paid' && (
+        <div className="panel">
+          <div className="paid-filter">
+            <div className="seg">
+              <button className={range.preset === 'today' ? 'on' : ''} onClick={() => preset('today')}>আজ</button>
+              <button className={range.preset === 'month' ? 'on' : ''} onClick={() => preset('month')}>এই মাস</button>
+              <button className={range.preset === 'custom' ? 'on' : ''} onClick={() => preset('custom')}>তারিখ বাছুন</button>
+            </div>
+            {range.preset === 'custom' && <span className="row-gap"><input type="date" value={range.from} onChange={(e) => setRange({ ...range, from: e.target.value })} /> থেকে <input type="date" value={range.to} onChange={(e) => setRange({ ...range, to: e.target.value })} /></span>}
+          </div>
+          <div className="paid-total">মোট জমা <b>{taka(paidTotal)}</b> · {toBnNum(paid.length)}টি রসিদ{byMethod.length > 0 && <span className="muted"> ({byMethod.map(([l, v]) => `${l} ${taka(v)}`).join(' · ')})</span>}</div>
+          {paid.length === 0 ? <p className="muted">এই সময়ে কোনো জমা নেই।</p> : paid.map((p) => (
+            <Link key={p.id} to={`/admin/patients/${p.patient_id}#billing`} className="paid-row">
+              <span>{dateBn(p.paid_at)}</span><span><b>{p.patient?.name || '—'}</b> <small className="muted">{p.patient?.code}</small></span>
+              <span className="muted">{methodLabel(p.method)}</span><small className="muted">{p.code}</small><b>{taka(p.amount)}</b>
+            </Link>
+          ))}
+        </div>
       )}
     </div>
+  )
+}
+
+export function MoneyStats({ ov }) {
+  if (!ov) return null
+  return (
+    <div className="stat-row money-stats">
+      <Link to="/admin/dues?tab=paid" className="stat"><small>আজ জমা</small><b className="ok">{taka(ov.today)}</b></Link>
+      <Link to="/admin/dues?tab=paid" className="stat"><small>এই মাসে জমা</small><b>{taka(ov.month)}</b></Link>
+      <Link to="/admin/dues" className="stat"><small>মোট বাকি · {toBnNum(ov.dues.length)} জন</small><b className={ov.due > 0 ? 'bad' : ''}>{taka(ov.due)}</b></Link>
+      <Link to="/admin/dues" className="stat"><small>মেয়াদ পেরোনো কিস্তি</small><b className={ov.overdue > 0 ? 'bad' : ''}>{taka(ov.overdue)}</b></Link>
+    </div>
+  )
+}
+
+/* Dashboard panel: recent payments and installments due now. */
+export function MoneyPanel() {
+  const [ov, setOv] = useState(null)
+  const today = todayYmd()
+  useEffect(() => { db.listAllBilling().then((d) => setOv(moneyOverview(d, today))).catch(() => setOv({ error: true })) }, [today])
+  if (!ov) return <div className="panel"><Spinner label="টাকার হিসাব…" /></div>
+  if (ov.error) return null
+  return (
+    <>
+      <div className="panel-head dash-money-head"><h3>টাকার হিসাব</h3><Link to="/admin/dues">সব →</Link></div>
+      <MoneyStats ov={ov} />
+      <div className="dash-grid">
+        <div className="panel">
+          <div className="panel-head"><h3>সাম্প্রতিক জমা</h3><Link to="/admin/dues?tab=paid">সব →</Link></div>
+          {ov.recent.length === 0 && <p className="muted">এখনো কোনো জমা নেই। রোগীর প্রোফাইল → "হিসাব" থেকে বিল ও জমা যোগ করুন।</p>}
+          {ov.recent.map((p) => (
+            <Link key={p.id} to={`/admin/patients/${p.patient_id}#billing`} className="mini-row link">
+              <b>{taka(p.amount)}</b><span>{p.patient?.name}<small className="muted"> · {methodLabel(p.method)}</small></span><small className="muted">{dateBn(p.paid_at)}</small>
+            </Link>
+          ))}
+        </div>
+        <div className="panel">
+          <div className="panel-head"><h3>আজ বা আগেই পাওনা কিস্তি</h3><Link to="/admin/dues">সব →</Link></div>
+          {ov.dueNow.length === 0 && <p className="muted">আজ কোনো কিস্তি পাওনা নেই।</p>}
+          {ov.dueNow.slice(0, 6).map(({ patient: p, sum }) => (
+            <Link key={p.id} to={`/admin/patients/${p.id}#billing`} className="mini-row link">
+              <b className={sum.overdue > 0 ? 'bad' : ''}>{taka(sum.overdue || (Number(sum.next.amount) - sum.next.paidPart))}</b>
+              <span>{p.name}<small className="muted"> · {p.phone}</small></span><small className="muted">{sum.next ? instWhen(sum.next) : ''}</small>
+            </Link>
+          ))}
+        </div>
+      </div>
+    </>
   )
 }
