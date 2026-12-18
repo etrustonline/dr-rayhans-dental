@@ -37,7 +37,7 @@ export function Photo({ src, alt = '', className = '', label, rounded = 'rounded
   )
 }
 
-export function ThemeToggle({ compact = false }) {
+export function ThemeToggle({ compact = false, cycle = false }) {
   const { theme, setTheme } = useTheme()
   const { lang } = useLang()
   const opts = [
@@ -45,6 +45,19 @@ export function ThemeToggle({ compact = false }) {
     ['dark', 'moon', lang === 'bn' ? 'ডার্ক মোড' : 'Dark mode'],
     ['eye', 'eye', lang === 'bn' ? 'আই প্রোটেকশন মোড' : 'Eye protection mode'],
   ]
+  if (cycle) {
+    // One button that steps light -> dark -> eye protection (saves room in the desktop navbar).
+    const i = Math.max(0, opts.findIndex(([k]) => k === theme))
+    const [, icon, label] = opts[i]
+    const next = opts[(i + 1) % opts.length]
+    const tip = `${label} · ${lang === 'bn' ? 'পরের মোড:' : 'Next:'} ${next[2]}`
+    return (
+      <button type="button" aria-label={tip} title={tip} onClick={() => setTheme(next[0])}
+        className="flex h-[42px] w-[42px] cursor-pointer items-center justify-center rounded-full border border-line bg-card text-brand hover:border-brand">
+        <SIcon name={icon} size={18} />
+      </button>
+    )
+  }
   return (
     <div role="group" aria-label={lang === 'bn' ? 'রঙের মোড' : 'Colour mode'} className="flex gap-0.5 rounded-full border border-line bg-card p-[3px]">
       {opts.map(([k, icon, label]) => (
@@ -108,8 +121,7 @@ export function SiteNav() {
             ))}
           </div>
           <div className="hidden shrink-0 items-center gap-2 whitespace-nowrap xl:flex">
-            <span className="2xl:hidden"><ThemeToggle compact /></span>
-            <span className="hidden 2xl:inline-flex"><ThemeToggle /></span>
+            <ThemeToggle cycle />
             <Link to="/portal" className="rounded-full border border-line px-3.5 py-2 text-sm font-semibold text-ink no-underline hover:border-brand">{lang === 'bn' ? 'আমার প্রেসক্রিপশন' : 'Prescriptions'}</Link>
             <LangToggle />
             <Link to="/book" className="s-btn s-btn-primary !min-h-[42px] !px-5 text-[15px]">{lang === 'bn' ? 'সিরিয়াল নিন' : 'Book now'}</Link>
