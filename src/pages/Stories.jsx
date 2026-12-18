@@ -22,6 +22,42 @@ const AI_DEMOS = [
     before: PHOTOS.storyCrownBefore, after: PHOTOS.storyCrownAfter,
     service: '/services/crown-bridge',
   },
+  {
+    key: 'scaling',
+    title: { bn: 'দাঁতের পাথর ও দাগ পরিষ্কার (স্কেলিং)', en: 'Tartar and stain removal (scaling)' },
+    body: {
+      bn: 'দাঁতে জমা পাথর আর চা-পান-সিগারেটের দাগ মাড়ির প্রদাহ ও মুখের দুর্গন্ধের বড় কারণ। স্কেলিং ও পলিশিংয়ে এগুলো পরিষ্কার হয়, মাড়ি আবার সুস্থ হতে শুরু করে।',
+      en: 'Tartar and tea, betel or tobacco stains are a major cause of gum disease and bad breath. Scaling and polishing clears them so the gums can heal.',
+    },
+    before: PHOTOS.storyScaleBefore, after: PHOTOS.storyScaleAfter, service: '/services/scaling',
+  },
+  {
+    key: 'braces',
+    title: { bn: 'আঁকাবাঁকা দাঁত সোজা করা (ব্রেস)', en: 'Straightening crooked teeth (braces)' },
+    body: {
+      bn: 'উঁচু-নিচু বা একটার ওপর আরেকটা উঠে থাকা দাঁত ব্রেস বা অ্যালাইনারে ধীরে ধীরে সোজা হয়। কতদিন লাগবে তা প্রতিটি রোগীর ক্ষেত্রে আলাদা।',
+      en: 'Crowded or overlapping teeth are moved slowly into line with braces or aligners. How long it takes differs for every patient.',
+    },
+    before: PHOTOS.storyBracesBefore, after: PHOTOS.storyBracesAfter, service: '/services/orthodontics',
+  },
+  {
+    key: 'implant',
+    title: { bn: 'হারানো দাঁতের জায়গায় ইমপ্লান্ট', en: 'An implant for a missing tooth' },
+    body: {
+      bn: 'দাঁত পড়ে গেলে ফাঁকা জায়গায় চোয়ালে ইমপ্লান্ট বসিয়ে তার ওপর ক্যাপ দেওয়া হয়। দেখতে ও চিবাতে প্রায় নিজের দাঁতের মতো, পাশের দাঁতও কাটতে হয় না।',
+      en: 'An implant is placed in the jaw where a tooth is missing, then topped with a crown. It looks and chews much like a natural tooth, without cutting the neighbours.',
+    },
+    before: PHOTOS.storyImplantBefore, after: PHOTOS.storyImplantAfter, service: '/services/implant',
+  },
+  {
+    key: 'whitening',
+    title: { bn: 'দাঁত সাদা করা', en: 'Teeth whitening' },
+    body: {
+      bn: 'দাঁতের হলদেটে ভাব নিরাপদ পদ্ধতিতে কয়েক শেড কমানো যায়। ফল কতটা হবে তা দাঁতের ধরন ও দাগের কারণের ওপর নির্ভর করে।',
+      en: 'Yellowed teeth can be lightened several shades safely. How much depends on the teeth and the cause of the colour.',
+    },
+    before: PHOTOS.storyWhiteBefore, after: PHOTOS.storyWhiteAfter, service: '/services/whitening',
+  },
 ]
 
 // The two stills are the same smile, so a slow crossfade shows the tooth changing in place.
@@ -61,9 +97,9 @@ export function StoriesList() {
 
       <section className="s-wrap flex flex-col gap-8 py-14">
         <SectionHead center={false} kicker={lang === 'bn' ? 'চিকিৎসায় কী বদলায়' : 'What treatment changes'}
-          title={lang === 'bn' ? 'একটি দাঁতের গল্প' : 'The story of one tooth'}
+          title={lang === 'bn' ? 'চিকিৎসার আগে ও পরে কেমন দেখায়' : 'What treatment can look like'}
           sub={lang === 'bn' ? 'নিচের ছবিগুলো AI দিয়ে বানানো, শুধু বোঝানোর জন্য। আসল ফল প্রতিটি রোগীর দাঁতের অবস্থার ওপর নির্ভর করে।' : 'The pictures below are AI-made, for explanation only. Real results depend on each patient’s teeth.'} />
-        {AI_DEMOS.map((d) => (
+        {AI_DEMOS.slice(0, 1).map((d) => (
           <article key={d.key} className="s-card grid gap-6 p-5 md:grid-cols-2 md:p-7">
             <div className="flex flex-col gap-3">
               <HealFade before={d.before} after={d.after} label={L(d.title, lang)} lang={lang} />
@@ -81,6 +117,19 @@ export function StoriesList() {
             </div>
           </article>
         ))}
+        <div className="grid gap-6 md:grid-cols-2">
+          {AI_DEMOS.slice(1).map((d) => (
+            <article key={d.key} className="s-card flex flex-col overflow-hidden">
+              <BeforeAfter before={d.before} after={d.after} alt={L(d.title, lang)} />
+              <div className="flex flex-1 flex-col gap-3 p-5">
+                <AiBadge lang={lang} />
+                <h3 className="m-0 text-xl leading-snug text-ink">{L(d.title, lang)}</h3>
+                <p className="m-0 flex-1 text-[15px] leading-relaxed text-ink2">{L(d.body, lang)}</p>
+                <Link to={d.service} className="s-link self-start font-semibold">{lang === 'bn' ? 'এই চিকিৎসা সম্পর্কে জানুন →' : 'About this treatment →'}</Link>
+              </div>
+            </article>
+          ))}
+        </div>
       </section>
 
       <section className="border-t border-line bg-bg2">
