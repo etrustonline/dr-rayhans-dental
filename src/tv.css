@@ -1,0 +1,89 @@
+/* Waiting-room TV screen (/tv). Sized in viewport units so it reads from across the room
+   on a TV, and still fits a phone or tablet standing on the reception desk. */
+.tv {
+  position: fixed; inset: 0; overflow: hidden; display: flex; flex-direction: column; gap: 2vmin;
+  padding: 2.4vmin 3vmin; color: #fff; cursor: default;
+  font-family: Poppins, "Noto Serif Bengali", system-ui, sans-serif;
+  background: radial-gradient(120% 90% at 0% 0%, #1b5fd0 0%, #0d2a66 45%, #071634 100%);
+}
+.tv-top { display: flex; align-items: center; justify-content: space-between; gap: 2vmin; }
+.tv-brand { display: flex; align-items: center; gap: 1.6vmin; }
+.tv-brand img { width: 7vmin; height: 7vmin; border-radius: 1.6vmin; background: #fff; padding: .6vmin; }
+.tv-brand b { display: block; font-size: 3.6vmin; font-weight: 700; }
+.tv-brand span { font-size: 2.2vmin; color: #c9dbff; }
+.tv-clock { text-align: right; }
+.tv-clock b { display: block; font-size: 4.6vmin; font-weight: 700; line-height: 1.1; }
+.tv-clock span { font-size: 2.2vmin; color: #c9dbff; }
+
+.tv-main { flex: 1; min-height: 0; display: grid; grid-template-columns: 1.15fr 1fr; gap: 2.4vmin; }
+.tv-now, .tv-next { border-radius: 3vmin; padding: 3vmin; min-height: 0; }
+.tv-now {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center;
+  background: #fff; color: #0b1b3a; box-shadow: 0 2vmin 6vmin rgba(0, 0, 0, .35);
+}
+.tv-now small { font-size: 3vmin; font-weight: 600; color: #1565d8; letter-spacing: .02em; }
+.tv-serial { font-size: 26vmin; font-weight: 800; line-height: 1; color: #1565d8; margin: 1vmin 0; }
+.tv-name { font-size: 5.4vmin; font-weight: 700; line-height: 1.15; max-width: 100%; overflow-wrap: anywhere; }
+.tv-sub { font-size: 2.6vmin; color: #51607a; margin-top: 1vmin; }
+.tv-idle { font-size: 5vmin; font-weight: 700; color: #0b1b3a; }
+.tv-idle span { display: block; font-size: 2.8vmin; font-weight: 500; color: #51607a; }
+
+.tv-next { background: rgba(255, 255, 255, .08); border: .25vmin solid rgba(255, 255, 255, .16); display: flex; flex-direction: column; }
+.tv-next h2 { font-size: 3.6vmin; font-weight: 700; margin: 0 0 1.6vmin; }
+.tv-next h2 span { font-size: 2.4vmin; font-weight: 500; color: #c9dbff; margin-left: 1vmin; }
+.tv-next ol { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 1.2vmin; }
+.tv-next li {
+  display: grid; grid-template-columns: 11vmin 1fr auto; align-items: center; gap: 1.6vmin;
+  padding: 1.3vmin 1.8vmin; border-radius: 1.8vmin; background: rgba(255, 255, 255, .1);
+}
+.tv-next li b { font-size: 5vmin; font-weight: 800; text-align: center; line-height: 1.05; }
+.tv-walk { display: inline-flex; flex-direction: column; align-items: center; line-height: 1; }
+.tv-walk small { font-size: 1.8vmin; font-weight: 600; letter-spacing: .02em; opacity: .85; margin-bottom: .3vmin; }
+.tv-serial .tv-walk small { font-size: 4vmin; color: #51607a; margin-bottom: 1vmin; }
+.tv-next .tv-n { font-size: 3.2vmin; font-weight: 600; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tv-next .tv-n small { font-size: 2.2vmin; color: #c9dbff; font-weight: 500; }
+.tv-next .tv-t { font-size: 2.4vmin; color: #e3ecff; text-align: right; line-height: 1.2; }
+.tv-next li.tv-first { background: #ffd84d; color: #0b1b3a; }
+.tv-next li.tv-first small, .tv-next li.tv-first .tv-t { color: #3b3200; }
+.tv-empty, .tv-more { font-size: 2.6vmin; color: #c9dbff; margin: 1.2vmin 0 0; }
+
+.tv-foot { display: flex; align-items: center; justify-content: space-between; gap: 2.4vmin; }
+.tv-note { font-size: 2.8vmin; font-weight: 600; line-height: 1.35; }
+.tv-note span { display: block; font-size: 2.1vmin; font-weight: 400; color: #c9dbff; }
+.tv-off { display: inline-block; margin-top: .8vmin; font-style: normal; font-size: 2vmin; background: #b42318; padding: .4vmin 1.2vmin; border-radius: 1vmin; }
+.tv-qr { display: flex; align-items: center; gap: 1.4vmin; background: #fff; color: #0b1b3a; border-radius: 1.8vmin; padding: 1vmin 1.6vmin 1vmin 1vmin; }
+.tv-qr img { width: 11vmin; height: 11vmin; }
+.tv-qr span { font-size: 2.2vmin; font-weight: 600; line-height: 1.3; }
+.tv-qr small { font-weight: 400; color: #51607a; }
+
+.tv-sound {
+  position: absolute; left: 50%; bottom: 2vmin; transform: translateX(-50%);
+  border: 0; border-radius: 99px; padding: 1.2vmin 2.6vmin; font: inherit; font-size: 2.2vmin; font-weight: 600;
+  background: #ffd84d; color: #0b1b3a; box-shadow: 0 1vmin 3vmin rgba(0, 0, 0, .3); cursor: pointer;
+}
+
+/* Leave room for the "tap for sound" button until it has been pressed. */
+.tv-needs-tap { padding-bottom: max(9vmin, 64px); }
+
+/* New serial called: the card glows for a few seconds. */
+.tv-flash .tv-now { animation: tv-glow 1s ease-in-out 6; }
+@keyframes tv-glow {
+  0%, 100% { box-shadow: 0 2vmin 6vmin rgba(0, 0, 0, .35); transform: scale(1); }
+  50% { box-shadow: 0 0 0 1.4vmin #ffd84d, 0 2vmin 8vmin rgba(0, 0, 0, .45); transform: scale(1.015); }
+}
+@media (prefers-reduced-motion: reduce) { .tv-flash .tv-now { animation: none; outline: 1.2vmin solid #ffd84d; } }
+
+/* Phones and tablets standing upright. */
+@media (orientation: portrait) {
+  .tv-main { grid-template-columns: 1fr; grid-template-rows: auto 1fr; }
+  .tv-serial { font-size: 22vmin; }
+  .tv-name { font-size: 6vmin; }
+  .tv-next li { grid-template-columns: 13vmin 1fr auto; }
+  .tv-next .tv-n { font-size: 4vmin; }
+  .tv-next .tv-t { font-size: 3vmin; }
+  .tv-foot { flex-direction: column; align-items: stretch; }
+  .tv-note { font-size: 3.4vmin; }
+  .tv-qr { align-self: center; }
+}
+/* Phones: the QR code is for people looking at a bigger screen, so leave it out. */
+@media (orientation: portrait) and (max-height: 900px) { .tv-qr { display: none; } }

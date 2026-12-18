@@ -4,6 +4,7 @@ import { useLang, toBnDigits } from '../lib/i18n'
 import { db } from '../lib/db'
 import { CLINIC, SERVICES } from '../lib/clinic'
 import { bookableDates, fmtDate, fmtTime, icsFile, parseYmd, phoneValid, slotsForDate } from '../lib/slots'
+import { slotMin } from '../lib/queue'
 import { bookingEmailReady, sendBookingEmail, sendBookingSms, waLink } from '../lib/notify'
 import { downloadBlob } from '../lib/pdf'
 import { enableReminders, pushState } from '../lib/push'
@@ -83,6 +84,20 @@ export default function Book() {
 
   const dates = useMemo(() => (settings ? bookableDates(settings) : []), [settings])
   const sessions = useMemo(() => (settings && date ? slotsForDate(date, settings) : []), [settings, date])
+  // Longer treatments (e.g. root canal) need the following slot(s) free too.
+  const slotLen = settings?.slotMinutes || 30
+  const dur = Math.max(slotLen, Number(settings?.serviceMinutes?.[form.service]) || slotLen)
+  const fits = useCallback((sl) => {
+    const s = sessions.find((x) => x.slots.includes(sl))
+    if (!s) return false
+    const i = s.slots.indexOf(sl), need = Math.ceil(dur / slotLen)
+    for (let k = 0; k < need; k++) {
+      const x = s.slots[i + k]
+      if (!x || booked.includes(x) || slotMin(x) !== slotMin(sl) + k * slotLen) return false
+    }
+    return true
+  }, [sessions, booked, dur, slotLen])
+  useEffect(() => { if (time && !booked.includes(time) && !fits(time)) { setTime(''); setErr(t('err_NEEDS_LONGER')) } }, [fits]) // eslint-disable-line react-hooks/exhaustive-deps
   const L = (s) => (lang === 'bn' ? toBnDigits(s) : s)
 
   const submit = async (e) => {
@@ -109,11 +124,12 @@ export default function Book() {
       window.scrollTo({ top: 0, behavior: 'smooth' })
     } catch (ex) {
       if (ex.message === 'SLOT_TAKEN') { setErr(t('taken')); setTime(''); refresh() }
+      else if (ex.message === 'NEEDS_LONGER') { setErr(t('err_NEEDS_LONGER')); setTime(''); refresh() }
       else setErr(t(`err_${ex.message}`) !== `err_${ex.message}` ? t(`err_${ex.message}`) : ex.message)
     } finally { setBusy(false) }
   }
 
-  if (done) return <Success a={done} onNew={() => { setDone(null); setTime(''); refresh() }} minutes={settings.slotMinutes} wa={settings.clinicWhatsapp} />
+  if (done) return <Success a={done} onNew={() => { setDone(null); setTime(''); refresh() }} minutes={done.minutes || settings.slotMinutes} wa={settings.clinicWhatsapp} />
 
   return (
     <div className="page">
@@ -155,12 +171,14 @@ export default function Book() {
                   <div className="slot-grid">
                     {s.slots.map((sl) => {
                       const taken = booked.includes(sl)
+                      const short = !taken && !fits(sl)
                       return (
-                        <button type="button" key={sl} disabled={taken}
-                          className={`slot ${time === sl ? 'on' : ''} ${taken ? 'taken' : ''}`}
+                        <button type="button" key={sl} disabled={taken || short} title={short ? t('err_NEEDS_LONGER') : undefined}
+                          className={`slot ${time === sl ? 'on' : ''} ${taken || short ? 'taken' : ''}`}
                           onClick={() => { setTime(sl); if (window.innerWidth < 900) setTimeout(() => document.querySelector('.book-form')?.scrollIntoView({ behavior: 'smooth' }), 80) }}>
                           {fmtTime(sl, lang).replace(/^(সকাল|দুপুর|বিকাল|সন্ধ্যা|রাত) /, '')}
                           {taken && <small>{t('booked')}</small>}
+                          {short && <small>{lang === 'bn' ? 'সময় কম' : 'too short'}</small>}
                         </button>
                       )
                     })}
@@ -186,6 +204,7 @@ export default function Book() {
                   <option value="">—</option>
                   {SERVICES.map((s) => <option key={s.key} value={s.key}>{t(`svc_${s.key}`)}</option>)}
                 </select>
+                {dur > slotLen && <small className="field-hint">{lang === 'bn' ? `এই চিকিৎসায় প্রায় ${L(dur)} মিনিট লাগে, তাই পরপর ${L(Math.ceil(dur / slotLen))}টা স্লট রাখা হবে।` : `This treatment takes about ${dur} minutes, so ${Math.ceil(dur / slotLen)} slots in a row are held.`}</small>}
               </label>
               <label>{t('f_note')}<textarea rows={3} value={form.note} onChange={(e) => setForm({ ...form, note: e.target.value })} /></label>
               {err && <div className="err">{err}</div>}
@@ -251,8 +270,8 @@ export function ReminderCard({ a }) {
     finally { setBusy(false) }
   }
   const text = {
-    ok: bn ? 'অ্যাপয়েন্টমেন্টের ১ ঘণ্টা আগে থেকে ১৫ মিনিট পরপর মোট ৫ বার ফোনে মনে করিয়ে দেব: ৬০, ৪৫, ৩০, ১৫ মিনিট আগে এবং ঠিক সময়ে।' : 'We will remind you on this phone 5 times: 60, 45, 30 and 15 minutes before, and at your appointment time.',
-    on: bn ? 'রিমাইন্ডার চালু হয়েছে। ৬০, ৪৫, ৩০, ১৫ মিনিট আগে এবং ঠিক সময়ে নোটিফিকেশন আসবে।' : 'Reminders are on: 60, 45, 30 and 15 minutes before, and at your appointment time.',
+    ok: bn ? 'এই ফোনে নোটিফিকেশন দিয়ে মনে করিয়ে দেব: ৬০, ৪৫, ৩০, ১৫ মিনিট আগে, আপনার আগে ২ জন আর ১ জন থাকলে, আর আপনাকে ডাকা হলে। ডাক্তার দেরিতে চললে নতুন আনুমানিক সময়ও জানাব।' : 'We will notify this phone 60, 45, 30 and 15 minutes before, when 2 and then 1 person are ahead of you, and when you are called in. If the doctor runs late, we send the new estimated time.',
+    on: bn ? 'রিমাইন্ডার চালু হয়েছে। সময় হলে, আগে ২ জন ও ১ জন থাকলে, আর ডাকা হলে নোটিফিকেশন আসবে।' : 'Reminders are on: before your time, when 2 and 1 are ahead of you, and when you are called in.',
     denied: bn ? 'এই ব্রাউজারে নোটিফিকেশন বন্ধ করা আছে। ব্রাউজারের সেটিংস থেকে এই সাইটের নোটিফিকেশন চালু করে আবার চেষ্টা করুন।' : 'Notifications are blocked for this site. Allow them in your browser settings and try again.',
     'ios-install': bn ? 'আইফোনে: নিচের শেয়ার বাটন চাপুন → "Add to Home Screen"। তারপর হোম স্ক্রিনের আইকন থেকে সাইটটা খুলে "সিরিয়াল" পেজে গেলে রিমাইন্ডার চালু করার বাটন পাবেন।' : 'On iPhone: tap Share → "Add to Home Screen", open the site from that icon and go to the booking page to turn reminders on.',
     unsupported: bn ? 'এই ব্রাউজারে ফোন নোটিফিকেশন সাপোর্ট নেই। Chrome দিয়ে খুলে চেষ্টা করুন।' : 'This browser cannot show reminders. Try Chrome.',

@@ -5,6 +5,7 @@ import { createClient } from '@supabase/supabase-js'
 import { CONFIG, DEMO } from './config'
 import { DEFAULT_SETTINGS, normalizePhone, todayYmd } from './slots'
 import { SAMPLE_STORIES } from './samples'
+import { orderRows, queueState, slotMin } from './queue'
 
 // Read before the client starts: the client clears the recovery token from the URL.
 const RECOVERY_LINK = typeof window !== 'undefined' && /type=recovery/.test(window.location.hash)
@@ -25,12 +26,12 @@ function authMessage(error) {
 }
 
 export const RESERVED_NAME = 'ডাক্তারের জন্য সংরক্ষিত'
-const queueState = (st) => (st === 'serving' ? 'serving' : st === 'completed' ? 'done' : st === 'no-show' ? 'absent' : 'waiting')
-const queueRows = (list) => list.filter((a) => a.status !== 'cancelled' && a.name !== RESERVED_NAME)
-  .sort((x, y) => (x.appt_time + x.created_at).localeCompare(y.appt_time + y.created_at)).map((a, i) => ({ serial: i + 1, a }))
+const inLine = (list) => orderRows(list.filter((a) => a.status !== 'cancelled' && a.name !== RESERVED_NAME))
+const ACTIVE = ['pending', 'confirmed', 'serving']
 
 const mergeSettings = (s) => ({ ...DEFAULT_SETTINGS, ...(s || {}) })
 const last10 = (p) => String(p || '').replace(/\D/g, '').slice(-10)
+const fromMinutes = (m) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`
 
 /* ------------------------------------------------------------------ */
 /* Supabase backend                                                    */
@@ -60,7 +61,7 @@ const remote = {
       p_age: Number(a.age), p_address: a.address,
     })
     if (error) {
-      const m = error.message.match(/SLOT_TAKEN|INVALID_[A-Z]+|CLOSED_DAY|PAST_TIME|TOO_MANY_BOOKINGS/)
+      const m = error.message.match(/SLOT_TAKEN|NEEDS_LONGER|INVALID_[A-Z]+|CLOSED_DAY|PAST_TIME|TOO_MANY_BOOKINGS/)
       throw new Error(m ? m[0] : error.message)
     }
     return data
@@ -157,10 +158,21 @@ const remote = {
     if (error) throw new Error(error.message)
     return data
   },
-  async todayQueue() {
-    const { data, error } = await supabase.rpc('today_queue')
+  // Public: today's line for the queue page, TV screen and site strip (no age, address or full number).
+  async queueBoard() {
+    const { data, error } = await supabase.rpc('queue_board')
     if (error) throw new Error(error.message)
-    return data || []
+    return data
+  },
+  async queueDay(day) { return check(await supabase.from('queue_days').select('*').eq('day', day).maybeSingle()) },
+  async queueNext(absent = false) { return check(await supabase.rpc('queue_next', { p_absent: absent })) },
+  async queueRecall() { check(await supabase.rpc('queue_recall')) },
+  async queueMoreTime(minutes) { return check(await supabase.rpc('queue_more_time', { p_minutes: minutes })) },
+  async queueMove(id, dir) { check(await supabase.rpc('queue_move', { p_id: id, p_dir: dir })) },
+  async addWalkIn({ name, phone = '', note = '' }) {
+    const { data, error } = await supabase.rpc('queue_add_walkin', { p_name: name, p_phone: phone ? normalizePhone(phone) : '', p_note: note })
+    if (error) { const m = error.message.match(/INVALID_[A-Z]+/); throw new Error(m ? m[0] : error.message) }
+    return data
   },
   async mySerial(phone) {
     const { data, error } = await supabase.rpc('my_serial', { p_phone: normalizePhone(phone) })
@@ -334,7 +346,12 @@ const local = {
   async getSettings() { return wait(mergeSettings(load().settings)) },
   async saveSettings(s) { load().settings = s; save(); return wait(s) },
   async getBookedSlots(date) {
-    return wait(load().appointments.filter((a) => a.appt_date === date && a.status !== 'cancelled').map((a) => a.appt_time))
+    const slot = mergeSettings(load().settings).slotMinutes
+    const out = new Set()
+    for (const a of load().appointments.filter((x) => x.appt_date === date && x.status !== 'cancelled' && !x.walk_in)) {
+      for (let m = 0; m < Math.max(a.duration_min || slot, slot); m += slot) out.add(fromMinutes(slotMin(a.appt_time) + m))
+    }
+    return wait([...out])
   },
   async reserveSlots(date, times, { name = '', phone = '', note = '' } = {}) {
     const d = load(); const done = [], taken = []
@@ -347,12 +364,19 @@ const local = {
   },
   async bookAppointment(a) {
     const d = load()
-    if (d.appointments.some((x) => x.appt_date === a.date && x.appt_time === a.time && x.status !== 'cancelled')) throw new Error('SLOT_TAKEN')
+    const st = mergeSettings(d.settings), slot = st.slotMinutes
+    const dur = Math.max(slot, Number(st.serviceMinutes?.[a.service]) || slot)
+    const t = slotMin(a.time)
+    const held = d.appointments.filter((x) => x.appt_date === a.date && x.status !== 'cancelled' && !x.walk_in)
+      .map((x) => [slotMin(x.appt_time), slotMin(x.appt_time) + (x.duration_min || slot)])
+    if (held.some(([s0, e0]) => s0 <= t && e0 > t)) throw new Error('SLOT_TAKEN')
+    const session = st.sessions.find((x) => x.enabled && t >= slotMin(x.start) && t + slot <= slotMin(x.end))
+    if (!session || t + dur > slotMin(session.end) || held.some(([s0, e0]) => s0 < t + dur && e0 > t)) throw new Error('NEEDS_LONGER')
     const phone = normalizePhone(a.phone)
     const pt = d.patients.find((p) => last10(p.phone) === last10(phone))
-    const row = { id: uid(), code: nextCode('appt', 'AP'), patient_id: pt?.id || null, name: a.name, phone, email: a.email || '', age: Number(a.age) || null, address: a.address || '', appt_date: a.date, appt_time: a.time, service: a.service || '', note: a.note || '', status: 'pending', created_at: nowIso() }
+    const row = { id: uid(), code: nextCode('appt', 'AP'), patient_id: pt?.id || null, name: a.name, phone, email: a.email || '', age: Number(a.age) || null, address: a.address || '', appt_date: a.date, appt_time: a.time, service: a.service || '', note: a.note || '', status: 'pending', duration_min: dur > slot ? dur : null, created_at: nowIso() }
     d.appointments.push(row); save()
-    return wait({ code: row.code, date: row.appt_date, time: row.appt_time, patient_code: pt?.code || null })
+    return wait({ code: row.code, date: row.appt_date, time: row.appt_time, patient_code: pt?.code || null, minutes: dur })
   },
   async listBilling(patientId) {
     const d = load(); d.bills ||= []; d.installments ||= []; d.payments ||= []
@@ -387,30 +411,75 @@ const local = {
     await new Promise((r) => setTimeout(r, 900))
     return { problems: ['নিচের বাঁ দিকের মাড়ির দাঁতে ৩ দিন ধরে ব্যথা', 'ঠান্ডা পানি খেলে শিরশির করে', 'রাতে ব্যথা বাড়ে, ঘুমাতে কষ্ট হয়'], transcript: '(ডেমো) রোগী বলেছেন: তিন দিন ধরে নিচের বাঁ দিকে ব্যথা, ঠান্ডা লাগলে শিরশির করে, রাতে ব্যথা বেশি।' }
   },
-  async todayQueue() {
-    const today = todayYmd()
-    return wait(queueRows(load().appointments.filter((a) => a.appt_date === today)).map(({ serial, a }) => ({
-      serial, name: a.name, phone_end: /\d{3}$/.test(a.phone) ? a.phone.slice(-3) : '', time: a.appt_time, state: queueState(a.status),
-    })))
+  async queueBoard() {
+    mem = null // re-read storage: in the demo, the TV tab must see what the reception tab changed
+    const d = load(), day = todayYmd(), q = (d.queueDays ||= {})[day] || {}
+    return wait({
+      day, now: nowIso(), slot: mergeSettings(d.settings).slotMinutes, busy_until: q.busy_until || null, announce_at: q.announce_at || null,
+      items: inLine(d.appointments.filter((a) => a.appt_date === day)).map((a) => ({
+        serial: a.serial, name: a.name, phone_end: /\d{3}$/.test(a.phone) ? a.phone.slice(-3) : '', time: a.appt_time, walk_in: !!a.walk_in,
+        state: queueState(a.status), called_at: a.called_at || null, done_at: a.done_at || null, dur: a.duration_min || null,
+      })),
+    })
   },
   async mySerial(phone) {
     if (!/^1[3-9]\d{8}$/.test(last10(normalizePhone(phone)))) throw new Error('INVALID_PHONE')
     const today = todayYmd(), all = load().appointments.filter((a) => a.appt_date >= today)
     const out = []
     for (const date of [...new Set(all.map((a) => a.appt_date))].sort()) {
-      const rows = queueRows(all.filter((a) => a.appt_date === date))
-      for (const { serial, a } of rows) {
-        if (last10(a.phone) !== last10(normalizePhone(phone)) || !['pending', 'confirmed', 'serving'].includes(a.status)) continue
-        out.push({ code: a.code, date, time: a.appt_time, serial, state: queueState(a.status),
-          ahead: rows.filter((r) => r.serial < serial && ['pending', 'confirmed', 'serving'].includes(r.a.status)).length })
-      }
+      const rows = inLine(all.filter((a) => a.appt_date === date))
+      rows.forEach((a, i) => {
+        if (last10(a.phone) !== last10(normalizePhone(phone)) || !ACTIVE.includes(a.status)) return
+        out.push({ code: a.code, date, time: a.appt_time, serial: a.serial, state: a.status === 'serving' ? 'serving' : 'waiting',
+          ahead: rows.slice(0, i).filter((r) => ACTIVE.includes(r.status)).length })
+      })
     }
     return wait(out)
   },
+  async queueDay(day) { return wait(((load().queueDays ||= {})[day]) || null) },
   async callPatient(id) {
-    const d = load(); const a = d.appointments.find((x) => x.id === id)
-    d.appointments.forEach((x) => { if (x.appt_date === a.appt_date && x.status === 'serving' && x.id !== id) x.status = 'completed' })
-    a.status = 'serving'; save(); return wait(true)
+    const d = load(); const a = d.appointments.find((x) => x.id === id); const now = nowIso()
+    d.appointments.forEach((x) => { if (x.appt_date === a.appt_date && x.status === 'serving' && x.id !== id) { x.status = 'completed'; x.done_at = now } })
+    Object.assign(a, { status: 'serving', called_at: now, done_at: null })
+    Object.assign(((d.queueDays ||= {})[a.appt_date] ||= {}), { busy_until: null, announce_at: now })
+    save(); return wait(true)
+  },
+  async queueNext(absent = false) {
+    const d = load(), day = todayYmd(), now = nowIso()
+    d.appointments.forEach((x) => { if (x.appt_date === day && x.status === 'serving') { x.status = absent ? 'no-show' : 'completed'; x.done_at = now } })
+    const q = ((d.queueDays ||= {})[day] ||= {}); q.busy_until = null
+    const next = inLine(d.appointments.filter((a) => a.appt_date === day)).find((a) => ['pending', 'confirmed'].includes(a.status))
+    if (!next) { save(); return wait(null) }
+    Object.assign(d.appointments.find((x) => x.id === next.id), { status: 'serving', called_at: now, done_at: null })
+    q.announce_at = now; save()
+    return wait({ id: next.id, serial: next.serial, name: next.name })
+  },
+  async queueRecall() { const d = load(); ((d.queueDays ||= {})[todayYmd()] ||= {}).announce_at = nowIso(); save(); return wait(true) },
+  async queueMoreTime(minutes) {
+    const d = load(); const until = minutes ? new Date(Date.now() + minutes * 60000).toISOString() : null
+    ;((d.queueDays ||= {})[todayYmd()] ||= {}).busy_until = until; save(); return wait(until)
+  },
+  async queueMove(id, dir) {
+    const d = load(), day = todayYmd()
+    const rows = inLine(d.appointments.filter((a) => a.appt_date === day)).filter((a) => ['pending', 'confirmed'].includes(a.status))
+    const i = rows.findIndex((a) => a.id === id), j = i + Math.sign(dir)
+    if (i < 0 || j < 0 || j >= rows.length) return wait(true)
+    const keys = rows.map((a) => a.key);
+    [rows[i], rows[j]] = [rows[j], rows[i]]
+    rows.forEach((a, k) => { d.appointments.find((x) => x.id === a.id).queue_key = keys[k] + (k + 1) * 0.001 })
+    save(); return wait(true)
+  },
+  async addWalkIn({ name, phone = '', note = '' }) {
+    if (String(name).trim().length < 2) throw new Error('INVALID_NAME')
+    const ph = phone ? normalizePhone(phone) : ''
+    if (ph && !/^1[3-9]\d{8}$/.test(last10(ph))) throw new Error('INVALID_PHONE')
+    const d = load(), day = todayYmd()
+    const dn = new Date(Date.now() + 6 * 3600e3), hh = String(dn.getUTCHours()).padStart(2, '0'), mm = String(dn.getUTCMinutes()).padStart(2, '0')
+    const pt = ph && d.patients.find((p) => last10(p.phone) === last10(ph))
+    const row = { id: uid(), code: nextCode('appt', 'AP'), patient_id: pt?.id || null, name: name.trim(), phone: ph || '—', email: '', appt_date: day, appt_time: `${hh}:${mm}`,
+      service: '', note: note.trim() || 'সরাসরি এসেছেন', status: 'confirmed', walk_in: true, queue_key: dn.getUTCHours() * 60 + dn.getUTCMinutes() + 0.5, created_at: nowIso() }
+    d.appointments.push(row); save()
+    return wait({ id: row.id, code: row.code, serial: inLine(d.appointments.filter((a) => a.appt_date === day)).find((a) => a.id === row.id).serial })
   },
   async listAppointments({ from, to } = {}) {
     return wait(load().appointments

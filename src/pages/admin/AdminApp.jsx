@@ -7,12 +7,14 @@ import { DEMO } from '../../lib/config'
 import { DEFAULT_SETTINGS, fmtDate, fmtTime, todayYmd } from '../../lib/slots'
 import { Icon } from '../../components/Illustrations'
 import { LOGO_SRC, Spinner, Toast } from '../../components/ui'
+import { SERVICE_LABELS } from '../../lib/clinic'
 import Appointments from './Appointments'
 import { PatientDetail, Patients } from './Patients'
 import { RxEditor, RxList, RxView } from './Rx'
 import StoriesAdmin from './StoriesAdmin'
 import Medicines from './Medicines'
 import Dues, { MoneyPanel } from './Billing'
+import Line from './Line'
 
 export default function AdminApp() {
   const [user, setUser] = useState(undefined)
@@ -137,6 +139,7 @@ function Shell({ user, onOut }) {
   const [open, setOpen] = useState(false)
   const links = [
     ['', 'grid', 'Dashboard'],
+    ['line', 'next', 'আজকের লাইন'],
     ['appointments', 'cal', 'Appointments'],
     ['patients', 'user', 'Patients'],
     ['scan', 'qr', 'QR Scan'],
@@ -173,6 +176,7 @@ function Shell({ user, onOut }) {
         <div className="admin-body">
           <Routes>
             <Route index element={<Dashboard />} />
+            <Route path="line" element={<Line />} />
             <Route path="appointments" element={<Appointments />} />
             <Route path="patients" element={<Patients />} />
             <Route path="patients/:id" element={<PatientDetail />} />
@@ -226,7 +230,7 @@ function Dashboard() {
       </div>
       <div className="dash-grid">
         <div className="panel">
-          <div className="panel-head"><h3>Today</h3><Link to="/admin/appointments">All →</Link></div>
+          <div className="panel-head"><h3>Today</h3><span className="row-gap"><Link to="/admin/line" className="btn btn-primary btn-sm"><Icon name="next" size={15} /> লাইন চালান</Link><Link to="/admin/appointments">All →</Link></span></div>
           {todays.length === 0 && <p className="muted">No appointments today.</p>}
           {todays.map((a) => (
             <div key={a.id} className="mini-row">
@@ -290,6 +294,26 @@ function Settings() {
             <input type="time" aria-label={`Session ${i + 1} end`} value={x.end} onChange={(e) => setSession(i, { end: e.target.value })} />
           </div>
         ))}
+        <div className="full-col">
+          <b>কোন চিকিৎসায় কত সময় লাগে</b>
+          <p className="muted sm">বেশি সময়ের চিকিৎসা অনলাইনে বুক হলে পরের স্লটগুলোও একসাথে আটকে যাবে, আর রোগীদের আনুমানিক সময় সেই হিসাবে দেখাবে।</p>
+          <div className="svc-min-grid">
+            {Object.entries(SERVICE_LABELS).map(([k, l]) => {
+              const v = s.serviceMinutes?.[k] || s.slotMinutes
+              return (
+                <label key={k}>{l}
+                  <select value={v} onChange={(e) => {
+                    const n = Number(e.target.value), m = { ...(s.serviceMinutes || {}) }
+                    if (n > s.slotMinutes) m[k] = n; else delete m[k]
+                    setS({ ...s, serviceMinutes: m })
+                  }}>
+                    {[...new Set([s.slotMinutes, s.slotMinutes * 2, s.slotMinutes * 3, s.slotMinutes * 4, v])].sort((x, y) => x - y).map((m) => <option key={m} value={m}>{m} min{m === s.slotMinutes ? ' (১ স্লট)' : ''}</option>)}
+                  </select>
+                </label>
+              )
+            })}
+          </div>
+        </div>
         <div className="full-col">
           <b>Closed for online booking on</b>
           <div className="wd-row">

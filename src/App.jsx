@@ -5,6 +5,7 @@ import { LangProvider } from './lib/i18n'
 import { Spinner } from './components/ui'
 import { ThemeProvider } from './lib/theme'
 import { FloatingActions, SiteFooter, SiteNav } from './site/kit'
+import LiveStrip from './site/LiveStrip'
 import Home from './site/Home'
 import { ContactPage, DoctorsPage, KidsPage, NotFoundPage, ProblemDetailPage, ProblemsPage, ServiceDetailPage, ServicesPage } from './site/Pages'
 import Book from './pages/Book'
@@ -13,6 +14,7 @@ import Queue from './pages/Queue'
 import { StoriesList, StoryDetail } from './pages/Stories'
 
 const AdminApp = lazy(() => import('./pages/admin/AdminApp'))
+const Tv = lazy(() => import('./pages/Tv'))
 
 function ScrollTop() {
   const { pathname, hash } = useLocation()
@@ -34,7 +36,7 @@ function PublicLayout({ children }) {
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:rounded-lg focus:bg-card focus:px-4 focus:py-2">Skip to content</a>
       <Seo />
       <SiteNav />
-      <main id="main">{children}</main>
+      <main id="main"><LiveStrip />{children}</main>
       <SiteFooter />
       <FloatingActions />
     </div>
@@ -50,6 +52,7 @@ export default function App() {
         <Suspense fallback={<div className="admin-loading"><Spinner label="Loading…" /></div>}>
           <Routes>
             <Route path="/admin/*" element={<AdminApp />} />
+            <Route path="/tv" element={<Tv />} />
             <Route path="/book" element={<PublicLayout><Book /></PublicLayout>} />
             <Route path="/queue" element={<PublicLayout><Queue /></PublicLayout>} />
             <Route path="/portal" element={<PublicLayout><Portal /></PublicLayout>} />

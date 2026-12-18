@@ -11,6 +11,8 @@ export const DEFAULT_SETTINGS = {
   bookingDaysAhead: 21,
   clinicWhatsapp: '8801927873271',
   notice: '',
+  // Treatments that need more than one slot (minutes). Others take one slot.
+  serviceMinutes: { rct: 60, implant: 60, surgery: 60 },
 }
 
 function dhakaNow() {

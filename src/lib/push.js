@@ -32,7 +32,7 @@ export async function enableReminders(code, phone) {
   if (!DEMO) await db.savePushSubscription(code, phone, j.endpoint, j.keys.p256dh, j.keys.auth)
   // A confirmation right away, so the patient sees what the reminders will look like.
   reg.showNotification("Dr. Rayhan's Dental", {
-    body: 'রিমাইন্ডার চালু হয়েছে। অ্যাপয়েন্টমেন্টের ৬০, ৪৫, ৩০, ১৫ মিনিট আগে এবং ঠিক সময়ে, মোট ৫ বার জানাব।',
+    body: 'রিমাইন্ডার চালু হয়েছে। সময়ের আগে, লাইনে আগে ২ জন ও ১ জন থাকলে, আর আপনাকে ডাকা হলে জানাব।',
     icon: '/icon-192.png', tag: `appt-${code}-on`,
   })
   return true

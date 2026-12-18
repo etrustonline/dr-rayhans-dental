@@ -83,6 +83,7 @@ function Hero() {
                   <p className="m-0 max-w-[540px] text-lg text-ink2">{L(s.s, lang)}</p>
                   <div className="flex flex-wrap gap-3">
                     <Link to="/book" className="s-btn s-btn-primary !min-h-[52px] text-[17px]"><SIcon name="calendar" size={20} />{lang === 'bn' ? 'অনলাইনে সিরিয়াল নিন' : 'Book online'}</Link>
+                    <Link to="/queue" className="s-btn s-btn-ghost !min-h-[52px] text-[17px]"><SIcon name="users" size={20} />{lang === 'bn' ? 'আজকের সিরিয়াল দেখুন' : "Today's queue"}</Link>
                     <a href={`tel:${CLINIC.phones[0].replace(/[^\d+]/g, '')}`} className="s-btn s-btn-ghost !min-h-[52px] text-[17px]"><SIcon name="phone" size={20} />{lang === 'bn' ? 'কল করুন' : 'Call us'}</a>
                   </div>
                 </div>
