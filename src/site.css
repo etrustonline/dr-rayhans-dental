@@ -1,0 +1,292 @@
+/* New design: Tailwind utilities (no preflight, so the older page styles keep working)
+   plus three colour modes: light, dark and eye protection. */
+@layer legacy, theme, components, utilities;
+@import "./styles.css" layer(legacy);
+@import "./prescription.css" layer(legacy);
+@import "tailwindcss/theme" layer(theme);
+@import "tailwindcss/utilities" layer(utilities);
+
+@custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *));
+@custom-variant eye (&:where([data-theme=eye], [data-theme=eye] *));
+
+:root,
+[data-theme=light] {
+  --bg: #ffffff;
+  --bg2: #f7f9fc;
+  --card: #ffffff;
+  --ink: #0f1e3d;
+  --ink-2: #4b5875;
+  --line: #e3e8f0;
+  --blue: #1c6fd1;
+  --blue-h: #155aab;
+  --blue-l: #eaf2fd;
+  --link: #1c6fd1;
+  --navy: #0f1e3d;
+  --navy-ink: #b9c4de;
+  --pink: #c8336b;
+  --pink-l: #fff6f9;
+  --pink-line: #f3d3e0;
+  --ok: #067647;
+  --ok-l: #ecfdf3;
+  --warn: #b54708;
+  --warn-l: #fff6e5;
+  --bad: #b42318;
+  --bad-l: #fff1ef;
+  --shadow-c: rgba(15, 30, 61, 0.35);
+  /* names the older stylesheet uses */
+  --sky: #3f8fe6;
+  --sky-l: var(--blue-l);
+  --magenta: var(--pink);
+  --violet: #5b2a6e;
+  --danger: var(--bad);
+  --grad: linear-gradient(120deg, #1c6fd1 0%, #155aab 100%);
+  color-scheme: light;
+}
+
+[data-theme=dark] {
+  --bg: #0b1220;
+  --bg2: #101a2e;
+  --card: #14203a;
+  --ink: #e6ecf7;
+  --ink-2: #a9b6cf;
+  --line: #24324f;
+  --blue: #1c6fd1;
+  --blue-h: #2f80e0;
+  --blue-l: #16294a;
+  --link: #7db3f5;
+  --navy: #070d19;
+  --navy-ink: #a9b6cf;
+  --pink: #f07aa6;
+  --pink-l: #1d1a2e;
+  --pink-line: #3a2a45;
+  --ok: #6fd3a0;
+  --ok-l: #10291f;
+  --warn: #f5b25a;
+  --warn-l: #2b2112;
+  --bad: #f28b80;
+  --bad-l: #2e1715;
+  --shadow-c: rgba(0, 0, 0, 0.6);
+  color-scheme: dark;
+}
+
+[data-theme=eye] {
+  --bg: #fbf5e9;
+  --bg2: #f4ebd9;
+  --card: #fffbf2;
+  --ink: #2b2418;
+  --ink-2: #5e5444;
+  --line: #e6dac3;
+  --blue: #1c5fb0;
+  --blue-h: #164c8e;
+  --blue-l: #efe5cf;
+  --link: #1c5fb0;
+  --navy: #2b2418;
+  --navy-ink: #d9ccb2;
+  --pink: #a83a5e;
+  --pink-l: #f8ebe3;
+  --pink-line: #ead2c8;
+  --ok: #2f6b3c;
+  --ok-l: #eaf0dc;
+  --warn: #8a4b0c;
+  --warn-l: #f6e7cc;
+  --bad: #9c2b1f;
+  --bad-l: #f6e0d6;
+  --shadow-c: rgba(60, 45, 20, 0.3);
+  color-scheme: light;
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-bg2: var(--bg2);
+  --color-card: var(--card);
+  --color-ink: var(--ink);
+  --color-ink2: var(--ink-2);
+  --color-line: var(--line);
+  --color-brand: var(--blue);
+  --color-brandh: var(--blue-h);
+  --color-brandl: var(--blue-l);
+  --color-link: var(--link);
+  --color-navy: var(--navy);
+  --color-navyink: var(--navy-ink);
+  --color-pink: var(--pink);
+  --color-pinkl: var(--pink-l);
+  --color-pinkline: var(--pink-line);
+  --color-ok: var(--ok);
+  --color-okl: var(--ok-l);
+  --color-warn: var(--warn);
+  --color-warnl: var(--warn-l);
+  --color-bad: var(--bad);
+  --color-badl: var(--bad-l);
+  --font-bn: 'Noto Serif Bengali', 'Poppins', serif;
+  --font-en: 'Poppins', system-ui, sans-serif;
+}
+
+/* Bangla in Noto Serif Bengali, English in Poppins */
+html,
+body {
+  background: var(--bg);
+  color: var(--ink);
+  transition: background-color 0.25s ease, color 0.25s ease;
+}
+:root,
+html:lang(bn) body {
+  font-family: 'Noto Serif Bengali', 'Poppins', serif;
+}
+html:lang(en) body {
+  font-family: 'Poppins', system-ui, sans-serif;
+}
+.font-en {
+  font-family: 'Poppins', system-ui, sans-serif;
+}
+
+@layer components {
+.s-wrap {
+  width: min(1200px, 100% - 48px);
+  margin-inline: auto;
+}
+.s-card {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 20px;
+}
+.s-lift {
+  transition: transform 0.22s ease, box-shadow 0.22s ease, border-color 0.22s ease;
+}
+.s-lift:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 16px 34px -18px var(--shadow-c);
+  border-color: color-mix(in srgb, var(--blue) 35%, var(--line));
+}
+.s-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 46px;
+  padding: 0 22px;
+  border-radius: 999px;
+  font-weight: 600;
+  text-decoration: none;
+  border: 1px solid transparent;
+  cursor: pointer;
+  transition: background-color 0.2s ease, border-color 0.2s ease, transform 0.15s ease;
+}
+.s-btn:active {
+  transform: scale(0.98);
+}
+.s-btn-primary {
+  background: var(--blue);
+  color: #fff !important;
+}
+.s-btn-primary:hover {
+  background: var(--blue-h);
+}
+.s-btn-ghost {
+  background: var(--card);
+  color: var(--ink) !important;
+  border-color: var(--line);
+}
+.s-btn-ghost:hover {
+  border-color: var(--blue);
+}
+.s-link {
+  color: var(--link);
+  font-weight: 600;
+  text-decoration: none;
+}
+.s-link:hover {
+  text-decoration: underline;
+}
+.s-input {
+  width: 100%;
+  min-height: 48px;
+  box-sizing: border-box;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 10px 14px;
+  background: var(--card);
+  color: var(--ink);
+  font: inherit;
+  font-size: 16px;
+}
+.s-input:focus {
+  outline: 2px solid var(--blue);
+  outline-offset: 1px;
+}
+:where(.s-scope) a:focus-visible,
+:where(.s-scope) button:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 2px;
+}
+
+/* photo placeholder while a picture loads, or if it fails */
+.s-photo {
+  background: linear-gradient(160deg, var(--blue-l), color-mix(in srgb, var(--blue-l) 70%, var(--bg2)));
+}
+
+/* Hero carousel (Swiper) */
+.s-hero .swiper-pagination-bullet {
+  width: 8px;
+  height: 8px;
+  background: var(--ink-2);
+  opacity: 0.35;
+  transition: width 0.25s ease, opacity 0.25s ease;
+}
+.s-hero .swiper-pagination-bullet-active {
+  width: 28px;
+  border-radius: 999px;
+  background: var(--blue);
+  opacity: 1;
+}
+.s-hero .swiper-pagination {
+  position: static;
+  margin-top: 22px;
+  text-align: left;
+}
+
+/* Older pages (booking, portal, stories, admin) pick up the theme colours */
+[data-theme=dark] .page,
+[data-theme=eye] .page {
+  background: var(--bg);
+}
+[data-theme=dark] :is(.card, .panel, .slot, .field input, .field select, .field textarea, .admin-card, .tbl, .modal),
+[data-theme=eye] :is(.card, .panel, .slot, .field input, .field select, .field textarea, .admin-card, .tbl, .modal) {
+  background-color: var(--card);
+  color: var(--ink);
+  border-color: var(--line);
+}
+
+/* The prescription sheet always prints on white paper */
+.rx-sheet,
+.rx-sheet * {
+  color-scheme: light;
+}
+
+
+/* Older pages (booking, portal, stories, admin): new colours, all three modes */
+.page-hero { margin-top: 0; padding: 48px 0 32px; background: var(--bg2); border-bottom: 1px solid var(--line); }
+.page-hero h1 { color: var(--ink); font-weight: 700; }
+.page { background: var(--bg); color: var(--ink); }
+.muted { color: var(--ink-2); }
+:is(.book-card, .panel, .success-card, .login-card, .portal-card, .story-card, .card, .admin-card, .modal, .stat, .tbl) { background: var(--card); color: var(--ink); border-color: var(--line); }
+:is(.date-chip, .slot) { background: var(--card); color: var(--ink); border-color: var(--line); }
+.date-chip.on { background: var(--blue); color: #fff; box-shadow: none; }
+.slot.on { background: var(--blue); border-color: var(--blue); color: #fff; }
+.slot.taken { background: var(--bg2); color: var(--ink-2); }
+.date-chip:disabled { background: var(--bg2); }
+:where(.page, .admin) :is(input, select, textarea) { background: var(--card); color: var(--ink); border-color: var(--line); }
+.btn-primary { background: var(--blue); box-shadow: none; }
+.kicker { color: var(--link); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .s-lift,
+  .s-btn,
+  html,
+  body {
+    transition: none;
+  }
+  .s-lift:hover {
+    transform: none;
+  }
+}

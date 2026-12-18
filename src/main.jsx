@@ -1,8 +1,7 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import App from './App'
-import './styles.css'
-import './prescription.css'
+import './site.css'
 
 // Old links used /#/path (for example /#/admin or a QR code /#/portal?id=…): send them to /path.
 if (window.location.hash.startsWith('#/')) {

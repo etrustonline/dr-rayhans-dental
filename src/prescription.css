@@ -2,7 +2,7 @@
 .rx-sheet {
   width: 794px; height: 1123px; background: #fff; position: relative; overflow: hidden;
   display: flex; flex-direction: column; color: #1c1c3a;
-  font-family: Arial, 'Helvetica Neue', 'Hind Siliguri', sans-serif;
+  font-family: Arial, 'Helvetica Neue', 'Noto Serif Bengali', sans-serif;
   -webkit-print-color-adjust: exact; print-color-adjust: exact;
 }
 .rx-head {
@@ -20,7 +20,7 @@
 .rx-logo-card { display: flex; align-items: center; gap: 4px; background: #fff; border-radius: 16px; padding: 8px 10px 8px 6px; border: 1.5px solid #9fc6ee; width: 100%; }
 .rx-logo-card img { width: 66px; height: 70px; }
 .rx-brand { font-weight: 700; font-size: 14px; color: #2d2a7a; white-space: nowrap; }
-.rx-tag { font-family: 'Hind Siliguri', sans-serif; color: #d6106f; font-size: 14px; font-weight: 600; font-style: italic; }
+.rx-tag { font-family: 'Noto Serif Bengali', sans-serif; color: #d6106f; font-size: 14px; font-weight: 600; font-style: italic; }
 .rx-address { background: #fff; border: 1.5px solid #9fc6ee; border-radius: 14px; padding: 5px 10px; font-size: 9.2px; line-height: 1.38; color: #333; width: calc(100% + 26px); }
 
 .rx-body { flex: 1; display: grid; grid-template-columns: 215px 1fr; min-height: 0; }
@@ -30,10 +30,10 @@
 }
 .rx-side-sec { flex: 1; min-height: 0; overflow: hidden; }
 .rx-side-label { font-family: 'Times New Roman', Times, serif; font-size: 15px; color: #222; margin-bottom: 4px; }
-.rx-side-text { font-size: 11.2px; line-height: 1.4; white-space: pre-wrap; color: #1e2a55; font-family: Arial, 'Hind Siliguri', sans-serif; }
+.rx-side-text { font-size: 11.2px; line-height: 1.4; white-space: pre-wrap; color: #1e2a55; font-family: Arial, 'Noto Serif Bengali', sans-serif; }
 .rx-hours { margin-top: 6px; display: flex; flex-direction: column; align-items: center; }
-.rx-hours-title { font-family: 'Hind Siliguri', sans-serif; background: #b9195f; color: #fff; font-weight: 700; font-size: 13px; padding: 1px 12px; border-radius: 8px; position: relative; z-index: 1; margin-bottom: -8px; }
-.rx-hours-box { background: #fff; border: 1.5px solid #555; border-radius: 10px; padding: 12px 6px 6px; text-align: center; font-family: 'Hind Siliguri', sans-serif; font-size: 10.6px; line-height: 1.4; width: 100%; color: #111; }
+.rx-hours-title { font-family: 'Noto Serif Bengali', sans-serif; background: #b9195f; color: #fff; font-weight: 700; font-size: 13px; padding: 1px 12px; border-radius: 8px; position: relative; z-index: 1; margin-bottom: -8px; }
+.rx-hours-box { background: #fff; border: 1.5px solid #555; border-radius: 10px; padding: 12px 6px 6px; text-align: center; font-family: 'Noto Serif Bengali', sans-serif; font-size: 10.6px; line-height: 1.4; width: 100%; color: #111; }
 .rx-hours-box .b { font-weight: 700; }
 
 .rx-main { position: relative; padding: 18px 24px 14px 24px; display: flex; flex-direction: column; min-height: 0; }
@@ -50,20 +50,20 @@
 .rx-meds li { counter-increment: med; position: relative; padding-left: 26px; margin-bottom: 12px; }
 .rx-meds li::before { content: counter(med) '.'; position: absolute; left: 0; top: 0; font-weight: 700; color: #2d2a7a; font-size: 14px; }
 .rx-med-name { font-weight: 700; font-size: 14.2px; color: #11184a; }
-.rx-med-sig { font-family: 'Hind Siliguri', Arial, sans-serif; font-size: 13px; color: #333; margin-top: 1px; }
+.rx-med-sig { font-family: 'Noto Serif Bengali', Arial, sans-serif; font-size: 13px; color: #333; margin-top: 1px; }
 .rx-med-note { font-size: 11.5px; color: #666; }
 .rx-foot { display: flex; justify-content: space-between; align-items: flex-end; position: relative; gap: 16px; }
 .rx-qr { display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 8.5px; color: #6b7090; }
 .rx-qr img { width: 62px; height: 62px; }
 .rx-sign { text-align: center; min-width: 210px; }
-.rx-next { font-family: 'Hind Siliguri', sans-serif; font-size: 12px; margin-bottom: 24px; color: #8e2a8b; }
+.rx-next { font-family: 'Noto Serif Bengali', sans-serif; font-size: 12px; margin-bottom: 24px; color: #8e2a8b; }
 .rx-sign-line { border-top: 1.4px solid #333; margin-bottom: 3px; }
 .rx-sign-name { font-weight: 700; font-size: 12.5px; color: #2d2a7a; }
 .rx-sign-sub { font-size: 10px; color: #555; }
 
 .rx-warn {
   margin: 0 14px 10px 14px; background: linear-gradient(90deg, #5b2a6e, #6d2f80); color: #fff; border-radius: 14px;
-  padding: 7px 14px; font-family: 'Hind Siliguri', sans-serif; font-size: 11.4px; line-height: 1.45; display: flex; gap: 8px; align-items: center;
+  padding: 7px 14px; font-family: 'Noto Serif Bengali', sans-serif; font-size: 11.4px; line-height: 1.45; display: flex; gap: 8px; align-items: center;
   position: relative;
 }
 .rx-sheet::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 10px; background: linear-gradient(90deg, #4a1f63 0%, #4a1f63 27%, #3fa9f5 27%, #2b7fd0 100%); }

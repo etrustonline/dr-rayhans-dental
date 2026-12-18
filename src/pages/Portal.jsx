@@ -7,6 +7,7 @@ import { sheetToPdf, downloadBlob, sharePdf } from '../lib/pdf'
 import PrescriptionSheet from '../components/PrescriptionSheet'
 import { FitSheet } from '../components/ui'
 import { Icon, ToothMascot } from '../components/Illustrations'
+import QrCard from '../site/QrCard'
 
 export default function Portal() {
   const { t, lang } = useLang()
@@ -52,6 +53,7 @@ export default function Portal() {
                 <div className="muted">{[res.patient.code, res.patient.age && `${res.patient.age} y`, res.patient.sex].filter(Boolean).join(' · ')}</div>
               </div>
             </div>
+            <div style={{ margin: '1.2rem 0 1.6rem' }}><QrCard patient={res.patient} /></div>
             <h3>{t('portal_rx')} ({res.prescriptions.length})</h3>
             {res.prescriptions.length === 0 && <p className="muted">—</p>}
             {res.prescriptions.map((rx) => (
