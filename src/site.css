@@ -290,3 +290,69 @@ html:lang(en) body {
     transform: none;
   }
 }
+
+/* Admin: prescription tools, QR scan, visit timeline */
+@layer components {
+  .rxt-search { position: relative; margin-bottom: 0.9rem; }
+  .rxt-search > input { width: 100%; box-sizing: border-box; min-height: 48px; border: 2px solid var(--blue); border-radius: 14px; padding: 0 14px; font: inherit; font-size: 16px; background: var(--card); color: var(--ink); }
+  .rxt-results { margin-top: 6px; border: 1px solid var(--line); border-radius: 14px; overflow: hidden; background: var(--card); box-shadow: 0 18px 36px -22px var(--shadow-c); }
+  .rxt-results button { width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 10px; text-align: left; border: 0; border-bottom: 1px solid var(--line); background: var(--card); color: var(--ink); padding: 10px 14px; min-height: 50px; cursor: pointer; font: inherit; }
+  .rxt-results button.on, .rxt-results button:hover { background: var(--blue-l); }
+  .rxt-results b { font-family: 'Poppins', sans-serif; font-size: 15px; display: block; }
+  .rxt-results small { color: var(--ink-2); font-size: 12.5px; }
+  .rxt-results em { font-style: normal; color: var(--link); font-weight: 600; font-size: 14px; white-space: nowrap; }
+  .rxt-results .rxt-new { color: var(--link); font-weight: 600; justify-content: flex-start; }
+  .rxt-note { margin: 6px 0 0; font-size: 12.5px; color: var(--warn); }
+  .rxt-med { flex-wrap: wrap; row-gap: 8px; }
+  .rxt-dose { display: inline-flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+  .rxt-dose-part { display: inline-flex; align-items: center; gap: 4px; }
+  .rxt-dose-part i { font-style: normal; color: var(--ink-2); }
+  .rxt-dose button { min-width: 50px; min-height: 44px; border: 1px solid var(--line); background: var(--card); color: var(--ink); border-radius: 10px; display: flex; flex-direction: column; align-items: center; line-height: 1.15; cursor: pointer; font: inherit; padding: 3px 6px; }
+  .rxt-dose button small { font-size: 11px; color: var(--ink-2); }
+  .rxt-dose button b { font-size: 17px; }
+  .rxt-dose button.on { border-color: var(--blue); background: var(--blue-l); }
+  .rxt-dose button.dim { opacity: 0.45; }
+  .rxt-dose input { width: 104px; min-height: 44px; }
+  .rxt-choice { min-height: 44px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); color: var(--ink); font: inherit; padding: 0 8px; }
+  .rxt-advice-wrap { margin-top: 1.2rem; border-top: 1px solid var(--line); padding-top: 1rem; }
+  .rxt-advice-wrap h3 { margin: 0 0 0.6rem; }
+  .rxt-advice label { display: flex; flex-direction: column; gap: 4px; font-weight: 600; font-size: 14px; color: var(--ink-2); margin-bottom: 10px; }
+  .rxt-advice input, .rxt-advice textarea { width: 100%; box-sizing: border-box; border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; font: inherit; font-size: 15.5px; background: var(--card); color: var(--ink); }
+  .rxt-advice input { min-height: 46px; font-family: 'Poppins', sans-serif; }
+  .rxt-hint { font-weight: 400; font-size: 12.5px; }
+  .rxt-two { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 10px; }
+  .rxt-two textarea { background: var(--blue-l); }
+  .rxt-presets { display: flex; flex-wrap: wrap; gap: 6px; }
+  .rxt-presets button { border: 1px solid var(--line); background: var(--card); color: var(--ink); border-radius: 999px; padding: 7px 12px; min-height: 38px; cursor: pointer; font: inherit; font-size: 13.5px; }
+  .rxt-presets button:hover { border-color: var(--blue); }
+
+  .scan-box { position: relative; aspect-ratio: 4 / 3; border-radius: 18px; overflow: hidden; background: #0b1430; display: flex; align-items: center; justify-content: center; }
+  .scan-box video { width: 100%; height: 100%; object-fit: cover; }
+  .scan-box .hidden-video { display: none; }
+  .scan-frame { position: absolute; width: 56%; aspect-ratio: 1; border: 3px solid #4fa3ff; border-radius: 18px; box-shadow: 0 0 0 2000px rgba(11, 20, 48, 0.35); }
+  .scan-idle { color: #c9d4ea; text-align: center; padding: 20px; display: flex; flex-direction: column; gap: 12px; align-items: center; }
+  .scan-manual { display: flex; gap: 8px; margin: 0.6rem 0; }
+  .scan-manual input { flex: 1; min-width: 0; min-height: 46px; font-family: 'Poppins', sans-serif; }
+
+  .timeline { list-style: none; margin: 0; padding: 0; }
+  .timeline li { position: relative; padding: 0 0 18px 22px; border-left: 2px solid var(--line); margin-left: 6px; }
+  .timeline li::before { content: ''; position: absolute; left: -7px; top: 6px; width: 12px; height: 12px; border-radius: 999px; background: color-mix(in srgb, var(--blue) 45%, var(--card)); }
+  .timeline li.first::before { background: var(--blue); box-shadow: 0 0 0 4px var(--blue-l); }
+  .timeline li:last-child { border-left-color: transparent; }
+  .tl-head { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+  .tl-rx { font-family: 'Poppins', sans-serif; font-size: 13px; font-weight: 600; color: var(--link); }
+
+  /* admin colours follow the mode */
+  .admin { background: var(--bg2); color: var(--ink); }
+  .admin-top { background: var(--card); border-color: var(--line); }
+  .admin-h1 { color: var(--ink); }
+}
+@layer components {
+  .med-row.rxt-med { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+  .med-row.rxt-med .med-name { flex: 1 1 240px; min-width: 0; min-height: 44px; }
+  .med-row.rxt-med .rxt-dose { flex: 0 0 auto; }
+}
+@layer components {
+  .med-row.rxt-med .rxt-choice { width: auto; flex: 0 0 auto; }
+  .med-row.rxt-med .icon-btn { margin-left: auto; }
+}

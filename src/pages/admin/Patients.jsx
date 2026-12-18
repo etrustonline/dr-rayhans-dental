@@ -1,3 +1,4 @@
+import QrCard from '../../site/QrCard'
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { db } from '../../lib/db'
@@ -182,6 +183,28 @@ export function PatientDetail() {
               <Icon name="arrow" size={16} />
             </Link>
           ))}
+        </div>
+      </div>
+
+      <div className="dash-grid">
+        <div className="panel">
+          <div className="panel-head"><h3>ভিজিট টাইমলাইন · Visit history</h3><span className="muted sm">{rxs.length} visit(s)</span></div>
+          {rxs.length === 0 && <p className="muted">No visits yet.</p>}
+          <ol className="timeline">
+            {[...rxs].sort((a, b) => String(b.visit_date).localeCompare(String(a.visit_date))).map((r, i) => (
+              <li key={r.id} className={i === 0 ? 'first' : ''}>
+                <div className="tl-head"><b>{(r.cc || r.treatment_done || r.code || '').split('\n')[0]}</b><span className="muted sm">{fmtDate(r.visit_date)}</span></div>
+                {r.treatment_done && <div className="muted sm">Done: {r.treatment_done.split('\n')[0]}</div>}
+                {r.next_visit && <div className="muted sm">Next visit: {fmtDate(r.next_visit)}</div>}
+                <Link to={`/admin/rx/${r.id}`} className="tl-rx">{r.code} →</Link>
+              </li>
+            ))}
+          </ol>
+        </div>
+        <div className="panel">
+          <div className="panel-head"><h3>QR কার্ড · Patient card</h3></div>
+          <QrCard patient={p} />
+          <p className="muted sm" style={{ textAlign: 'center' }}>ID and QR never change. Print it or send it on WhatsApp.</p>
         </div>
       </div>
 

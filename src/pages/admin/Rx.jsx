@@ -11,8 +11,9 @@ import PrescriptionSheet from '../../components/PrescriptionSheet'
 import { FitSheet, Spinner, Toast } from '../../components/ui'
 import { Icon } from '../../components/Illustrations'
 import { Modal, PatientForm } from './Patients'
+import { AdviceBox, Choice, DoseControl, DURATIONS, MedicineSearch, TIMINGS } from './RxTools'
 
-const BLANK_MED = { name: '', dose: '', timing: '', duration: '', note: '' }
+const BLANK_MED = { name: '', dose: '', timing: 'খাবারের পরে', duration: '', note: '' }
 
 export function RxList() {
   const nav = useNavigate()
@@ -174,26 +175,26 @@ export function RxEditor() {
             <label className="full-col">O/E — On examination<textarea rows={2} {...f('oe')} /></label>
             <label className="full-col">P/M/H — Past medical history<textarea rows={2} {...f('pmh')} /></label>
             <label className="full-col">Treatment plan<textarea rows={2} {...f('treatment_plan')} /></label>
-            <label className="full-col">Advice<textarea rows={2} {...f('advice')} /></label>
             <label className="full-col">Treatment done<textarea rows={2} {...f('treatment_done')} /></label>
           </div>
 
           <div className="panel">
             <div className="panel-head"><h3>℞ Medicines</h3><button className="btn btn-outline btn-sm" onClick={() => setRx({ ...rx, medicines: [...rx.medicines, { ...BLANK_MED }] })}><Icon name="plus" size={16} /> Add</button></div>
-            <datalist id="meds">{COMMON_MEDICINES.map((m) => <option key={m} value={m} />)}</datalist>
-            <datalist id="doses">{DOSE_PRESETS.map((m) => <option key={m} value={m} />)}</datalist>
-            <datalist id="timings">{TIMING_PRESETS.map((m) => <option key={m} value={m} />)}</datalist>
-            <datalist id="durations">{DURATION_PRESETS.map((m) => <option key={m} value={m} />)}</datalist>
+            <MedicineSearch onAdd={(name) => {
+              const meds = rx.medicines.filter((m) => m.name.trim())
+              setRx({ ...rx, medicines: [...meds, { ...BLANK_MED, name }] })
+            }} />
             {rx.medicines.map((m, i) => (
-              <div key={i} className="med-row">
+              <div key={i} className="med-row rxt-med">
                 <span className="med-n">{i + 1}</span>
-                <input className="med-name" list="meds" placeholder="Medicine name & strength" value={m.name} onChange={(e) => setMed(i, { name: e.target.value })} />
-                <input list="doses" placeholder="Dose (1+0+1)" value={m.dose} onChange={(e) => setMed(i, { dose: e.target.value })} />
-                <input list="timings" placeholder="When" value={m.timing} onChange={(e) => setMed(i, { timing: e.target.value })} />
-                <input list="durations" placeholder="Duration" value={m.duration} onChange={(e) => setMed(i, { duration: e.target.value })} />
-                <button className="icon-btn" title="Remove" onClick={() => setRx({ ...rx, medicines: rx.medicines.filter((_, j) => j !== i) })}><Icon name="trash" size={16} /></button>
+                <input className="med-name" placeholder="ওষুধের নাম ও শক্তি" value={m.name} onChange={(e) => setMed(i, { name: e.target.value })} />
+                <DoseControl value={m.dose} onChange={(v) => setMed(i, { dose: v })} />
+                <Choice label="কখন" value={m.timing} options={TIMINGS} onChange={(v) => setMed(i, { timing: v })} />
+                <Choice label="কত দিন" value={m.duration} options={DURATIONS} onChange={(v) => setMed(i, { duration: v })} />
+                <button className="icon-btn" title="Remove" aria-label="ওষুধ সরান" onClick={() => setRx({ ...rx, medicines: rx.medicines.filter((_, j) => j !== i) })}><Icon name="trash" size={16} /></button>
               </div>
             ))}
+            <div className="rxt-advice-wrap"><h3>পরামর্শ · Advice</h3><AdviceBox value={rx.advice} onChange={(v) => setRx({ ...rx, advice: v })} /></div>
             <label className="mt">Next visit<input type="date" {...f('next_visit')} /></label>
           </div>
         </div>

@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, NavLink, Navigate, Route, Routes, useNavigate } from 'react-router-dom'
+import { SIcon, ThemeToggle } from '../../site/kit'
+import Scan from './Scan'
 import { db } from '../../lib/db'
 import { DEMO } from '../../lib/config'
 import { DEFAULT_SETTINGS, fmtDate, fmtTime, todayYmd } from '../../lib/slots'
@@ -50,6 +52,7 @@ function Shell({ user, onOut }) {
     ['', 'grid', 'Dashboard'],
     ['appointments', 'cal', 'Appointments'],
     ['patients', 'user', 'Patients'],
+    ['scan', 'qr', 'QR Scan'],
     ['rx', 'rx', 'Prescriptions'],
     ['stories', 'image', 'Before / After'],
     ['settings', 'gear', 'Settings'],
@@ -61,7 +64,7 @@ function Shell({ user, onOut }) {
         <nav>
           {links.map(([to, ic, label]) => (
             <NavLink key={to} to={`/admin/${to}`} end={to === ''} onClick={() => setOpen(false)}>
-              <Icon name={ic} size={18} /> {label}
+              {ic === 'qr' ? <SIcon name="search" size={18} /> : <Icon name={ic} size={18} />} {label}
             </NavLink>
           ))}
         </nav>
@@ -76,6 +79,7 @@ function Shell({ user, onOut }) {
           <button className="nav-burger show" onClick={() => setOpen(!open)} aria-label="Menu"><Icon name="menu" /></button>
           <span className="muted sm">{fmtDate(todayYmd(), 'en', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</span>
           {DEMO && <span className="pill pill-warn">Demo data</span>}
+          <span style={{ marginLeft: 'auto' }}><ThemeToggle /></span>
         </header>
         <div className="admin-body">
           <Routes>
@@ -83,6 +87,7 @@ function Shell({ user, onOut }) {
             <Route path="appointments" element={<Appointments />} />
             <Route path="patients" element={<Patients />} />
             <Route path="patients/:id" element={<PatientDetail />} />
+            <Route path="scan" element={<Scan />} />
             <Route path="rx" element={<RxList />} />
             <Route path="rx/new" element={<RxEditor />} />
             <Route path="rx/:id" element={<RxView />} />
