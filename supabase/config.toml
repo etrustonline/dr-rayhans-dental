@@ -7,6 +7,6 @@ verify_jwt = false
 [functions.send-reminders]
 verify_jwt = false
 
-# Staff-only: needs a logged-in user (and checks public.is_staff() inside).
+# Staff-only: checks the caller's login with public.is_staff() inside (plus a cron-secret health check).
 [functions.visit-notes]
-verify_jwt = true
+verify_jwt = false
