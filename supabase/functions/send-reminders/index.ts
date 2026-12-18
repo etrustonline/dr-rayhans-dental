@@ -1,11 +1,9 @@
 // Appointment reminders: 60, 45, 30 and 15 minutes before each booking.
-// Called every minute by pg_cron (see supabase/schema.sql). Sends a phone (web push) notification
-// to every browser that turned reminders on for the booking, and an email when the booking has one.
+// Called every minute by pg_cron. Sends a phone (web push) notification to every browser that
+// turned reminders on for the booking. Reminders are phone notifications only: email is used
+// just once, for the booking confirmation (sent from the booking page).
 // Each reminder is claimed in reminder_log first, so nothing is sent twice.
-//
 // Keys come from Vault through public.reminder_config() (VAPID pair + cron secret).
-// Email (optional) uses EmailJS; secrets: EMAILJS_SERVICE_ID, EMAILJS_PUBLIC_KEY,
-// EMAILJS_PRIVATE_KEY, EMAILJS_REMINDER_TEMPLATE.
 import { createClient } from 'npm:@supabase/supabase-js@2'
 import webpush from 'npm:web-push@3.6.7'
 
@@ -39,15 +37,10 @@ Deno.serve(async (req) => {
   const today = new Date(now + DHAKA_MS).toISOString().slice(0, 10)
   const tomorrow = new Date(now + DHAKA_MS + 864e5).toISOString().slice(0, 10)
   const { data: appts, error } = await db.from('appointments')
-    .select('id, code, name, email, appt_date, appt_time, status, phone, push_subscriptions(id, endpoint, p256dh, auth)')
+    .select('id, code, name, appt_date, appt_time, status, phone, push_subscriptions(id, endpoint, p256dh, auth)')
     .in('appt_date', [today, tomorrow]).in('status', ['pending', 'confirmed']).neq('phone', '—')
   if (error) return json({ error: error.message }, 500)
 
-  const ej = {
-    service: Deno.env.get('EMAILJS_SERVICE_ID'), pub: Deno.env.get('EMAILJS_PUBLIC_KEY'),
-    priv: Deno.env.get('EMAILJS_PRIVATE_KEY'), template: Deno.env.get('EMAILJS_REMINDER_TEMPLATE'),
-  }
-  const emailOn = !!(ej.service && ej.pub && ej.template)
   const report: unknown[] = []
 
   for (const a of appts || []) {
@@ -60,36 +53,23 @@ Deno.serve(async (req) => {
     const title = `${mins} মিনিট পর আপনার অ্যাপয়েন্টমেন্ট`
     const body = `${a.name}, ${bnTime(a.appt_time)} · সিরিয়াল ${a.code} · Dr. Rayhan's Dental, মতিঝিল। ১০ মিনিট আগে আসুন।`
 
-    const channels: string[] = []
-    if (a.push_subscriptions?.length) channels.push('push')
-    if (a.email && emailOn) channels.push('email')
-    for (const channel of channels) {
+    if (!a.push_subscriptions?.length) continue
+    {
+      const channel = 'push'
       // Claim this reminder; if another run already did, skip it.
       const { data: claim } = await db.from('reminder_log')
         .upsert({ appointment_id: a.id, minutes_before: m, channel }, { onConflict: 'appointment_id,minutes_before,channel', ignoreDuplicates: true })
         .select('id')
       if (!claim?.length) continue
-      let ok = false, detail = ''
-      if (channel === 'push') {
-        const payload = JSON.stringify({ title, body, tag: `appt-${a.code}`, url: '/book' })
-        const results = await Promise.allSettled(a.push_subscriptions.map((s: { id: string; endpoint: string; p256dh: string; auth: string }) =>
-          webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, payload, { TTL: 900, urgency: 'high' })
-            .catch(async (e: { statusCode?: number }) => {
-              if (e.statusCode === 404 || e.statusCode === 410) await db.from('push_subscriptions').delete().eq('id', s.id)
-              throw e
-            })))
-        ok = results.some((r) => r.status === 'fulfilled')
-        detail = results.map((r) => r.status === 'fulfilled' ? 'ok' : String((r.reason as { statusCode?: number })?.statusCode || r.reason)).join(',')
-      } else {
-        const r = await fetch('https://api.emailjs.com/api/v1.0/email/send', {
-          method: 'POST', headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            service_id: ej.service, template_id: ej.template, user_id: ej.pub, ...(ej.priv ? { accessToken: ej.priv } : {}),
-            template_params: { to_email: a.email, to_name: a.name, appt_code: a.code, minutes_left: bn(mins), appt_time: bnTime(a.appt_time), subject: title, message: body },
-          }),
-        })
-        ok = r.ok; detail = (await r.text()).slice(0, 200)
-      }
+      const payload = JSON.stringify({ title, body, tag: `appt-${a.code}`, url: '/queue' })
+      const results = await Promise.allSettled(a.push_subscriptions.map((s: { id: string; endpoint: string; p256dh: string; auth: string }) =>
+        webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, payload, { TTL: 900, urgency: 'high' })
+          .catch(async (e: { statusCode?: number }) => {
+            if (e.statusCode === 404 || e.statusCode === 410) await db.from('push_subscriptions').delete().eq('id', s.id)
+            throw e
+          })))
+      const ok = results.some((r) => r.status === 'fulfilled')
+      const detail = results.map((r) => r.status === 'fulfilled' ? 'ok' : String((r.reason as { statusCode?: number })?.statusCode || r.reason)).join(',')
       await db.from('reminder_log').update({ ok, detail }).eq('id', claim[0].id)
       report.push({ code: a.code, m, channel, ok })
     }

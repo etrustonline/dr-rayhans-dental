@@ -261,7 +261,7 @@ export function ReminderCard({ a }) {
   return (
     <div className={`remind-card ${state === 'on' ? 'is-on' : ''}`}>
       <div className="remind-head"><Icon name={state === 'on' ? 'check' : 'bell'} size={20} /> <b>{bn ? 'ফোনে রিমাইন্ডার' : 'Phone reminders'}</b></div>
-      <p>{text}{a.email && state !== 'on' ? (bn ? ' ইমেইলেও রিমাইন্ডার যাবে।' : ' Email reminders go too.') : ''}</p>
+      <p>{text}</p>
       {(state === 'ok' || state === 'error') && (
         <button className="btn btn-primary" onClick={on} disabled={busy}>{busy ? '…' : (bn ? 'রিমাইন্ডার চালু করুন' : 'Turn on reminders')}</button>
       )}
