@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import Avro from '../../vendor/avro-phonetic'
 import { ADVICE_PRESETS, DURATION_OPTIONS, TIMING_OPTIONS, medLabel } from '../../lib/medicines'
 import { FALLBACK, getCache, loadMedicines, onMedicines, searchList, setCache } from '../../lib/medStore'
 import { db } from '../../lib/db'
+import { banglishToBangla, hasLatin } from '../../lib/banglish'
 
 const BN = '০১২৩৪৫৬৭৮৯'
 const toBn = (s) => String(s).replace(/\d/g, (d) => BN[d])
@@ -109,23 +109,47 @@ export function Choice({ value, options, onChange, label }) {
 export const TIMINGS = TIMING_OPTIONS
 export const DURATIONS = DURATION_OPTIONS
 
-/* Banglish → Bangla as you type, with an English line under it */
+/* Banglish → Bangla as you type (clinic words fixed by a word list), then AI tidies the line and writes the English line. */
 export function AdviceBox({ value, onChange }) {
   const [bn, en] = splitAdvice(value || '')
   const [banglish, setBanglish] = useState('')
+  const [ai, setAi] = useState('') // '', 'working', 'done', 'off'
   const base = useRef(bn)
+  const latest = useRef(value)
+  latest.current = value
   const onBanglish = (t) => {
     if (!banglish) base.current = bn
     setBanglish(t)
-    const out = Avro.parse(t)
+    const out = banglishToBangla(t)
     onChange(joinAdvice(base.current ? `${base.current}\n${out}` : out, en))
+  }
+  // When a line is finished: ask AI for natural Bangla + English, and swap it in if nothing changed meanwhile.
+  const finish = async () => {
+    const raw = banglish.trim()
+    setBanglish('')
+    if (!raw || !hasLatin(raw)) return
+    const draft = banglishToBangla(raw)
+    const prevBase = base.current
+    setAi('working')
+    try {
+      const r = await db.banglishAI(raw, draft, 'advice')
+      const [curBn, curEn] = splitAdvice(latest.current || '')
+      const expected = prevBase ? `${prevBase}\n${draft}` : draft
+      const nextBn = r.bn && curBn === expected ? (prevBase ? `${prevBase}\n${r.bn}` : r.bn) : curBn
+      const nextEn = r.en ? (curEn ? `${curEn}\n${r.en}` : r.en) : curEn
+      onChange(joinAdvice(nextBn, nextEn)); setAi('done')
+    } catch { setAi('off') }
   }
   const addPreset = ([b, e]) => onChange(joinAdvice(bn ? `${bn}\n${b}` : b, en ? `${en}\n${e}` : e))
   return (
     <div className="rxt-advice">
-      <label>বাংলিশে লিখুন <span className="rxt-hint">(লিখতে লিখতেই বাংলা হয়ে যাবে)</span>
-        <input value={banglish} onChange={(e) => onBanglish(e.target.value)} onBlur={() => setBanglish('')} placeholder="khabar por khaben, 7 din por abar dekhaben" lang="en" />
+      <label>বাংলিশে লিখুন <span className="rxt-hint">(লিখতে লিখতেই বাংলা হবে; Enter চাপলে AI ঠিক করে ইংরেজি লাইনও লিখে দেবে)</span>
+        <input value={banglish} onChange={(e) => onBanglish(e.target.value)} onBlur={finish}
+          onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); finish() } }}
+          placeholder="medicine time to time khaben, 7 din por abar asben" lang="en" />
       </label>
+      {ai === 'working' && <div className="rxt-ai">AI বাংলা ঠিক করছে ও ইংরেজি লিখছে…</div>}
+      {ai === 'done' && <div className="rxt-ai ok">AI ঠিক করেছে। মিলিয়ে দেখুন, দরকার হলে নিচে বদলান।</div>}
       <div className="rxt-two">
         <label>বাংলা<textarea rows={3} value={bn} onChange={(e) => onChange(joinAdvice(e.target.value, en))} /></label>
         <label>English<textarea rows={3} value={en} onChange={(e) => onChange(joinAdvice(bn, e.target.value))} placeholder="English line under the Bangla (optional)" lang="en" /></label>
@@ -165,11 +189,19 @@ export function ComplaintBox({ value, onChange }) {
   const chunks = useRef([])
   const timer = useRef(null)
 
-  const shown = mode === 'bn' && draft ? Avro.parse(draft) : draft
-  const add = () => {
+  const shown = mode === 'bn' && draft ? banglishToBangla(draft) : draft
+  const add = async () => {
     const t = shown.trim()
     if (!t) return
+    const raw = draft.trim()
     onChange(numbered([...items, t])); setDraft('')
+    if (mode !== 'bn' || !hasLatin(raw)) return
+    try {
+      const r = await db.banglishAI(raw, t, 'complaint')
+      const cur = complaintItems(latest.current)
+      const i = cur.lastIndexOf(t)
+      if (r.bn && i >= 0) onChange(numbered(cur.map((x, j) => (j === i ? r.bn : x))))
+    } catch { /* keep the word-list version */ }
   }
   const remove = (i) => onChange(numbered(items.filter((_, j) => j !== i)))
 

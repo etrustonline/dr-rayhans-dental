@@ -192,6 +192,11 @@ const remote = {
     return check(await supabase.from('payments').insert(row).select().single())
   },
   async deletePayment(id) { check(await supabase.from('payments').delete().eq('id', id)) },
+  async banglishAI(text, draft, kind = 'advice') {
+    const { data, error } = await supabase.functions.invoke('visit-notes', { body: { text, draft, kind } })
+    if (error) throw new Error(error.message)
+    return data
+  },
   async extractComplaints(blob) {
     const { data, error } = await supabase.functions.invoke('visit-notes', { body: blob, headers: { 'Content-Type': blob.type || 'audio/webm' } })
     if (error) {
@@ -374,6 +379,10 @@ const local = {
     d.payments.unshift(r); save(); return wait(r)
   },
   async deletePayment(id) { const d = load(); d.payments = (d.payments || []).filter((p) => p.id !== id); save(); return wait(true) },
+  async banglishAI(text, draft) {
+    await new Promise((r) => setTimeout(r, 400))
+    return { bn: draft, en: '(demo) English line from AI' }
+  },
   async extractComplaints() {
     await new Promise((r) => setTimeout(r, 900))
     return { problems: ['নিচের বাঁ দিকের মাড়ির দাঁতে ৩ দিন ধরে ব্যথা', 'ঠান্ডা পানি খেলে শিরশির করে', 'রাতে ব্যথা বাড়ে, ঘুমাতে কষ্ট হয়'], transcript: '(ডেমো) রোগী বলেছেন: তিন দিন ধরে নিচের বাঁ দিকে ব্যথা, ঠান্ডা লাগলে শিরশির করে, রাতে ব্যথা বেশি।' }

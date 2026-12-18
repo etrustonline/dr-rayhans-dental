@@ -598,3 +598,5 @@ html:lang(en) body {
   .dues-row { grid-template-columns: 1fr auto; }
   .dues-next { display: none; }
 }
+.rxt-ai { font-size: .85rem; color: var(--muted); margin: .3rem 0; }
+.rxt-ai.ok { color: #1a7f45; }
