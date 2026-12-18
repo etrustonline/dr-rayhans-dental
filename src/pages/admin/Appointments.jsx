@@ -38,7 +38,7 @@ export default function Appointments() {
     let pid = a.patient_id
     if (!pid) {
       const existing = await db.findPatientByPhone(a.phone)
-      const p = existing || await db.savePatient({ name: a.name, phone: a.phone, email: a.email || '', age: null, sex: '', address: '', blood_group: '', medical_history: '', notes: '' })
+      const p = existing || await db.savePatient({ name: a.name, phone: a.phone, email: a.email || '', age: a.age ?? null, sex: '', address: a.address || '', blood_group: '', medical_history: '', notes: '' })
       pid = p.id
       await db.updateAppointment(a.id, { patient_id: pid })
       setMsg(existing ? `Linked to ${existing.code}` : `New patient ${p.code} created`)
@@ -74,7 +74,8 @@ export default function Appointments() {
                   <div className="appt-time">{fmtTime(a.appt_time)}<small>{a.code}</small></div>
                   <div className="appt-who">
                     <b>{a.name}{isReserved(a) && <span className="pill pill-warn appt-res">সংরক্ষিত</span>}</b>
-                    <small><a href={`tel:${a.phone}`}>{a.phone}</a>{a.email ? ` · ${a.email}` : ''}</small>
+                    <small>{a.age != null && `${a.age} বছর · `}<a href={`tel:${a.phone}`}>{a.phone}</a>{a.email ? ` · ${a.email}` : ''}</small>
+                    {a.address && <small className="muted">{a.address}</small>}
                     {(a.service || a.note) && <small className="muted">{[SERVICE_LABELS[a.service] || a.service, a.note].filter(Boolean).join(' — ')}</small>}
                   </div>
                   <select className={`status s-${a.status}`} value={a.status} onChange={(e) => setStatus(a, e.target.value)}>

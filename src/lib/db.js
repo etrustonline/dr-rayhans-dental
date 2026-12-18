@@ -54,6 +54,7 @@ const remote = {
     const { data, error } = await supabase.rpc('book_appointment', {
       p_name: a.name, p_phone: normalizePhone(a.phone), p_email: a.email || null,
       p_date: a.date, p_time: a.time, p_service: a.service || null, p_note: a.note || null,
+      p_age: Number(a.age), p_address: a.address,
     })
     if (error) {
       const m = error.message.match(/SLOT_TAKEN|INVALID_[A-Z]+|CLOSED_DAY|PAST_TIME|TOO_MANY_BOOKINGS/)
@@ -293,7 +294,7 @@ const local = {
     if (d.appointments.some((x) => x.appt_date === a.date && x.appt_time === a.time && x.status !== 'cancelled')) throw new Error('SLOT_TAKEN')
     const phone = normalizePhone(a.phone)
     const pt = d.patients.find((p) => last10(p.phone) === last10(phone))
-    const row = { id: uid(), code: nextCode('appt', 'AP'), patient_id: pt?.id || null, name: a.name, phone, email: a.email || '', appt_date: a.date, appt_time: a.time, service: a.service || '', note: a.note || '', status: 'pending', created_at: nowIso() }
+    const row = { id: uid(), code: nextCode('appt', 'AP'), patient_id: pt?.id || null, name: a.name, phone, email: a.email || '', age: Number(a.age) || null, address: a.address || '', appt_date: a.date, appt_time: a.time, service: a.service || '', note: a.note || '', status: 'pending', created_at: nowIso() }
     d.appointments.push(row); save()
     return wait({ code: row.code, date: row.appt_date, time: row.appt_time, patient_code: pt?.code || null })
   },
