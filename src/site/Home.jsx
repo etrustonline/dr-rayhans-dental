@@ -13,7 +13,7 @@ import { HOME_FAQ, PROBLEMS, SERVICES, L } from './content'
 
 const ToothScene = lazy(() => import('../components/ToothScene'))
 
-// Realistic 3D teeth render (AI video). The still is the video's first frame, so near the
+// Realistic 3D tooth render (AI video). The still is the video's first frame, so near the
 // end the video fades out onto it and restarts underneath: the loop has no visible jump.
 // Visitors who ask for less motion, or for data saving, see the still only.
 function HeroTeeth({ lang }) {
@@ -40,14 +40,14 @@ function HeroTeeth({ lang }) {
     v.play().catch(() => {})
     requestAnimationFrame(() => setFade(false))
   }
-  const alt = lang === 'bn' ? 'দাঁত ও মাড়ির 3D মডেল' : '3D model of teeth and gums'
+  const alt = lang === 'bn' ? 'দাঁতের 3D মডেল' : '3D model of a tooth'
   return (
     <div className="s-photo relative aspect-[5/4] overflow-hidden rounded-[28px] bg-[#f3f4f6]">
-      <img src={PHOTOS.teeth3d} alt={alt} className="absolute inset-0 h-full w-full object-cover object-[60%_50%]" fetchPriority="high" />
+      <img src={PHOTOS.teeth3d} alt={alt} className="absolute inset-0 h-full w-full object-cover object-center" fetchPriority="high" />
       {play && (
         <video ref={ref} src={PHOTOS.teeth3dVideo} poster={PHOTOS.teeth3d} muted playsInline autoPlay preload="auto" aria-hidden="true"
           onTimeUpdate={onTime} onEnded={onEnded}
-          className={`absolute inset-0 h-full w-full object-cover object-[60%_50%] transition-opacity duration-700 ${fade ? 'opacity-0' : 'opacity-100'}`} />
+          className={`absolute inset-0 h-full w-full object-cover object-center transition-opacity duration-700 ${fade ? 'opacity-0' : 'opacity-100'}`} />
       )}
     </div>
   )

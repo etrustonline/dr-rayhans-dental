@@ -356,3 +356,13 @@ html:lang(en) body {
   .med-row.rxt-med .rxt-choice { width: auto; flex: 0 0 auto; }
   .med-row.rxt-med .icon-btn { margin-left: auto; }
 }
+
+/* Stories: before → after crossfade (8 s cycle; holds on each state) */
+@keyframes heal { 0%, 30% { opacity: 0 } 45%, 85% { opacity: 1 } 100% { opacity: 0 } }
+@keyframes heal-b { 0%, 30% { opacity: 1 } 45%, 85% { opacity: 0 } 100% { opacity: 1 } }
+.heal-fade .heal-after, .heal-fade .heal-tag-a { animation: heal 8s ease-in-out infinite; }
+.heal-fade .heal-tag-b { animation: heal-b 8s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .heal-fade .heal-after, .heal-fade .heal-tag-a, .heal-fade .heal-tag-b { animation: none; }
+  .heal-fade .heal-after, .heal-fade .heal-tag-a { opacity: 0; }
+}
