@@ -105,7 +105,7 @@ export function PatientBilling({ patient, suggestTitle = '' }) {
         )
       })}
 
-      {billForm && <BillForm patient={patient} suggestTitle={suggestTitle} bill={billForm.id ? billForm : null} onClose={() => setBillForm(null)}
+      {billForm && <BillForm patient={patient} suggestTitle={suggestTitle} bill={billForm.id ? billForm : null} alreadyPaid={billForm.id ? summarizeBill(billForm, data.payments, today).paid : 0} onClose={() => setBillForm(null)}
         onSaved={(msg) => { setBillForm(null); setToast(msg); load() }} />}
       {payFor && <PaymentForm patient={patient} bill={payFor.bill} s={payFor.s} onClose={() => setPayFor(null)}
         onSaved={(msg) => { setPayFor(null); setToast(msg); load() }} />}
@@ -114,7 +114,7 @@ export function PatientBilling({ patient, suggestTitle = '' }) {
   )
 }
 
-function BillForm({ patient, bill, onClose, onSaved, suggestTitle = '' }) {
+function BillForm({ patient, bill, onClose, onSaved, suggestTitle = '', alreadyPaid = 0 }) {
   const today = todayYmd()
   const editing = !!bill
   const old = bill?.installments?.length ? [...bill.installments].sort((a, b) => a.seq - b.seq) : null
@@ -138,6 +138,7 @@ function BillForm({ patient, bill, onClose, onSaved, suggestTitle = '' }) {
     if (!f.title.trim()) return setErr('চিকিৎসা বা কাজের নাম লিখুন।')
     if (!(num(f.amount) > 0)) return setErr('ফি লিখুন।')
     if (num(f.discount) > num(f.amount)) return setErr('ছাড় ফির চেয়ে বেশি হতে পারে না।')
+    if (editing && total < alreadyPaid - 0.5) return setErr(`রোগী ইতিমধ্যে ${taka(alreadyPaid)} জমা দিয়েছেন। মোট বিল এর চেয়ে কম করা যাবে না; বেশি নেওয়া টাকা ফেরত দিলে জমার ইতিহাস থেকে সেই জমাটা মুছে দিন।`)
     if (Math.abs(schedSum - total) > 0.5) return setErr(`কিস্তিগুলোর যোগফল (${taka(schedSum)}) মোট বিলের (${taka(total)}) সমান হতে হবে।`)
     if (num(f.payNow) > total) return setErr('আজকের জমা মোট বিলের চেয়ে বেশি।')
     setBusy(true)

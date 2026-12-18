@@ -616,3 +616,36 @@ html:lang(en) body {
 .staff-only-note { display: flex; align-items: center; gap: .4rem; font-size: .85rem; color: #6b4a00; background: #fff6e0; border: 1px solid #f3d48a; border-radius: 12px; padding: .45rem .7rem; margin-bottom: .5rem; }
 [data-theme='dark'] .staff-only-note { background: #33290f; color: #f5dc9c; border-color: #5c4a1a; }
 @media print { .staff-only, .due-pill { display: none !important; } }
+
+/* contrast fixes */
+.page-hero .kicker { color: #1559b8; }
+[data-theme='dark'] .page-hero .kicker { color: var(--link); }
+[data-theme='dark'] .picked { background: #2a2a2a; color: #d6d6d6; }
+[data-theme='dark'] .picked.ok { background: #17301f; color: #9fe0b5; }
+[data-theme='eye'] .picked { color: #4a3f2a; }
+
+/* ---------- admin contrast (light + dark) ---------- */
+.pill-warn, .s-pending { color: #8a4f00; }
+.s-confirmed { color: #155bb5; }
+[data-theme='dark'] .admin :is(.panel-head > a, .code, .btn-ghost, .link-btn, a.mini-row b.code) { color: #8ab8f5; }
+[data-theme='dark'] .admin .btn-outline { color: #8ab8f5; border-color: #5b84c4; }
+[data-theme='dark'] .admin :is(.money-tabs button, .seg button, .cc-mode button) { color: #d6d6d6; }
+[data-theme='dark'] .admin :is(.money-tabs button.on, .seg button.on, .cc-mode button.on) { color: #fff; }
+[data-theme='dark'] .admin .pill-btn { background: #2a2a2a; color: #d6d6d6; border-color: #3a3a3a; }
+[data-theme='dark'] .admin .pill-btn.on { background: #1565d8; color: #fff; border-color: #1565d8; }
+[data-theme='dark'] .admin :is(.dues-amt b, .bill-due b, .bill-stats .bad, .money-stats .bad, .mini-row .bad) { color: #ff8a80; }
+[data-theme='dark'] .admin :is(.bill-stats .ok, .money-stats .ok, .paid-total b) { color: #7ee0a1; }
+[data-theme='dark'] .admin .pill { background: #1f2a3d; color: #8ab8f5; }
+[data-theme='dark'] .admin .pill-warn, [data-theme='dark'] .admin .s-pending { background: #3a2c10; color: #f5c46b; }
+[data-theme='dark'] .admin .s-confirmed { background: #1f2a3d; color: #8ab8f5; }
+[data-theme='dark'] .admin :is(.b-paid) { background: #17301f; color: #9fe0b5; }
+[data-theme='dark'] .admin :is(.b-partial) { background: #3a2c10; color: #f5c46b; }
+[data-theme='dark'] .admin :is(.b-due) { background: #33373f; color: #c9ced8; }
+[data-theme='dark'] .admin .appt-row { background: #2a2a2a; border-color: #3a3a3a; }
+[data-theme='dark'] .admin .appt-row.st-serving { background: #1f2a3d; }
+.appt-row.st-serving { border-left-color: #1565d8; background: #f2f7ff; }
+.meds-tabs .pill-btn.on .meds-count { opacity: 1; }
+[data-theme='eye'] .admin :is(.paid-total b, .bill-stats .ok, .money-stats .ok) { color: #14693c; }
+[data-theme='dark'] .admin .table th { background: #2a2a2a; color: #d6d6d6; }
+[data-theme='dark'] .admin :is(.table, .table-wrap, .table td, .table tr) { background: #212121; color: #ececec; border-color: #3a3a3a; }
+[data-theme='dark'] .admin .table tbody tr:hover td { background: #2a2a2a; }
