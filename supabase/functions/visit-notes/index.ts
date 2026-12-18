@@ -68,6 +68,34 @@ Deno.serve(async (req) => {
   if (!key) return json({ error: 'NOT_CONFIGURED' }, 503)
   const model = Deno.env.get('GEMINI_MODEL') || 'gemini-3.8-flash'
 
+  // Text mode: Banglish (Bangla typed in English letters, often with English words) -> proper Bangla + English.
+  if ((req.headers.get('content-type') || '').includes('application/json')) {
+    const { text = '', draft = '', kind = 'advice' } = await req.json().catch(() => ({}))
+    const t = String(text).slice(0, 1500).trim()
+    if (!t) return json({ bn: '', en: '' })
+    const prompt = `A dentist in Dhaka typed this ${kind === 'complaint' ? "note about the patient's problem" : 'advice for the patient'} in Banglish
+(Bangla written with English letters, often mixed with English words such as medicine, time to time, tablet, brush).
+Rewrite it as natural, correct Bangla in Bangla script, the way a Bangladeshi doctor writes on a prescription,
+and give a short, plain English translation. Keep every number, dose, medicine name and tooth number exactly.
+Do not add, remove or soften any instruction. If a line is already Bangla, keep its meaning.
+A rough letter-by-letter conversion is given only as a hint; it may be wrong.
+Text: ${t}
+Hint: ${String(draft).slice(0, 1500)}`
+    const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
+      body: JSON.stringify({
+        contents: [{ parts: [{ text: prompt }] }],
+        generationConfig: { temperature: 0.1, responseMimeType: 'application/json',
+          responseSchema: { type: 'OBJECT', properties: { bn: { type: 'STRING' }, en: { type: 'STRING' } }, required: ['bn', 'en'] } },
+      }),
+    })
+    const body = await r.json().catch(() => ({}))
+    if (!r.ok) { console.error('gemini text', r.status, JSON.stringify(body).slice(0, 300)); return json({ error: `AI (${r.status})` }, 502) }
+    let out: { bn?: unknown; en?: unknown } = {}
+    try { out = JSON.parse(body?.candidates?.[0]?.content?.parts?.map((p: { text?: string }) => p.text || '').join('') || '{}') } catch { /* empty */ }
+    return json({ bn: String(out.bn || '').trim().slice(0, 2000), en: String(out.en || '').trim().slice(0, 2000) })
+  }
+
   const mime = (req.headers.get('content-type') || 'audio/webm').split(';')[0].trim()
   if (!mime.startsWith('audio/')) return json({ error: 'অডিও পাওয়া যায়নি।' }, 400)
   const buf = new Uint8Array(await req.arrayBuffer())

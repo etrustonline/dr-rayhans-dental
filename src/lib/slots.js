@@ -13,12 +13,12 @@ export const DEFAULT_SETTINGS = {
   notice: '',
 }
 
-export function dhakaNow() {
+function dhakaNow() {
   const now = new Date()
   return new Date(now.getTime() + (now.getTimezoneOffset() + 360) * 60000)
 }
 
-export const pad2 = (n) => String(n).padStart(2, '0')
+const pad2 = (n) => String(n).padStart(2, '0')
 export const ymd = (d) => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`
 export const todayYmd = () => ymd(dhakaNow())
 
@@ -27,11 +27,11 @@ export function parseYmd(s) {
   return new Date(y, m - 1, d)
 }
 
-export const toMin = (hhmm) => {
+const toMin = (hhmm) => {
   const [h, m] = hhmm.split(':').map(Number)
   return h * 60 + m
 }
-export const fromMin = (m) => `${pad2(Math.floor(m / 60))}:${pad2(m % 60)}`
+const fromMin = (m) => `${pad2(Math.floor(m / 60))}:${pad2(m % 60)}`
 
 export function fmtTime(hhmm, lang = 'en') {
   const [h, m] = hhmm.split(':').map(Number)
@@ -52,7 +52,7 @@ export function fmtDate(s, lang = 'en', opts = { weekday: 'short', day: 'numeric
 // Settings from the database merged over the defaults, so missing keys never break slot maths.
 export const mergeSettingsSafe = (x) => ({ ...DEFAULT_SETTINGS, ...(x || {}) })
 
-export function isClosed(dateStr, settings) {
+function isClosed(dateStr, settings) {
   const d = parseYmd(dateStr)
   return settings.closedWeekdays.includes(d.getDay()) || settings.holidays.includes(dateStr)
 }

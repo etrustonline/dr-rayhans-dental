@@ -6,6 +6,7 @@ import { db } from './db'
 
 const ej = CONFIG.emailjs
 export const emailReady = (template) => !DEMO && !!(ej.publicKey && ej.serviceId && template)
+export const bookingEmailReady = () => emailReady(ej.bookingTemplate)
 
 export async function sendBookingEmail(a) {
   if (!a.email || !emailReady(ej.bookingTemplate)) return false

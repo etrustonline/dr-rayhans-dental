@@ -45,7 +45,7 @@ export default function QrCard({ patient, actions = true }) {
       {actions && (
         <div className="flex flex-wrap justify-center gap-2">
           <button type="button" onClick={download} className="s-btn s-btn-ghost !min-h-10 text-sm"><SIcon name="arrow" size={16} />{lang === 'bn' ? 'কার্ড ডাউনলোড' : 'Download card'}</button>
-          <a href={`https://wa.me/?text=${encodeURIComponent(`${patient.code} — ${portalLink(patient.code)}`)}`} target="_blank" rel="noreferrer" className="s-btn !min-h-10 bg-[#18a058] text-sm !text-white"><SIcon name="wa" size={16} />WhatsApp</a>
+          <a href={`https://wa.me/?text=${encodeURIComponent(`${patient.code} — ${portalLink(patient.code)}`)}`} target="_blank" rel="noreferrer" className="s-btn !min-h-10 bg-[#11804a] text-sm !text-white"><SIcon name="wa" size={16} />WhatsApp</a>
         </div>
       )}
     </div>

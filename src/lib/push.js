@@ -2,7 +2,7 @@
 import { DEMO } from './config'
 import { db } from './db'
 
-export const VAPID_PUBLIC_KEY = 'BMtPOeOqDWnGeAX0WN5u-5VUuyXr7uyAtyMX_ipj5_X-QyqiZR9y_1H-PV3PAhAcclE7xWTUHTgbys1D0oE3_2A'
+const VAPID_PUBLIC_KEY = 'BMtPOeOqDWnGeAX0WN5u-5VUuyXr7uyAtyMX_ipj5_X-QyqiZR9y_1H-PV3PAhAcclE7xWTUHTgbys1D0oE3_2A'
 
 const isIos = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
 const isStandalone = () => window.matchMedia?.('(display-mode: standalone)').matches || navigator.standalone === true

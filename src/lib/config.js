@@ -17,7 +17,7 @@ export const CONFIG = {
 
 export const DEMO = !(CONFIG.supabaseUrl && CONFIG.supabaseKey)
 
-export function siteBase() {
+function siteBase() {
   if (CONFIG.siteUrl) return CONFIG.siteUrl.replace(/\/$/, '')
   return window.location.origin
 }

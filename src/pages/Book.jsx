@@ -4,7 +4,7 @@ import { useLang, toBnDigits } from '../lib/i18n'
 import { db } from '../lib/db'
 import { CLINIC, SERVICES } from '../lib/clinic'
 import { bookableDates, fmtDate, fmtTime, icsFile, parseYmd, phoneValid, slotsForDate } from '../lib/slots'
-import { sendBookingEmail, sendBookingSms, waLink } from '../lib/notify'
+import { bookingEmailReady, sendBookingEmail, sendBookingSms, waLink } from '../lib/notify'
 import { downloadBlob } from '../lib/pdf'
 import { enableReminders, pushState } from '../lib/push'
 import { Spinner } from '../components/ui'
@@ -180,7 +180,7 @@ export default function Book() {
               <label>{t('f_age')} *<input value={form.age} onChange={(e) => setForm({ ...form, age: e.target.value.replace(/[^0-9০-৯]/g, '').slice(0, 3) })} required inputMode="numeric" placeholder={lang === 'bn' ? 'যেমন ৩৫' : 'e.g. 35'} /></label>
               <label>{t('f_address')} *<input value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })} required autoComplete="street-address" placeholder={lang === 'bn' ? 'এলাকা, থানা, জেলা' : 'Area, thana, district'} /></label>
               <label>{t('f_email')}<input type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} autoComplete="email" />
-                <small className="field-hint">{t('f_email_hint')}</small></label>
+                {bookingEmailReady() && <small className="field-hint">{t('f_email_hint')}</small>}</label>
               <label>{t('f_service')}
                 <select value={form.service} onChange={(e) => setForm({ ...form, service: e.target.value })}>
                   <option value="">—</option>
@@ -222,7 +222,7 @@ function Success({ a, onNew, minutes, wa }) {
           </div>
           {a.sent.email
             ? <div className="sent"><span>✓ {t('ok_email_sent')}{a.email ? ` (${a.email})` : ''}</span></div>
-            : <div className="shot-note" role="status"><Icon name="info" size={18} /> {t(a.email ? 'ok_email_failed' : 'ok_no_email')}</div>}
+            : <div className="shot-note" role="status"><Icon name="info" size={18} /> {t(!a.email ? 'ok_no_email' : bookingEmailReady() ? 'ok_email_failed' : 'ok_email_off')}</div>}
           {a.sent.sms && <div className="sent"><span>✓ {t('ok_sms_sent')}</span></div>}
           <ReminderCard a={a} />
           <p className="muted">{t('ok_note')}</p>

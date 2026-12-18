@@ -17,7 +17,7 @@ export function SIcon({ name, size = 22, className = '', strokeWidth = 1.8 }) {
   )
 }
 
-export const bnum = (s, lang) => (lang === 'bn' ? String(s).replace(/\d/g, (d) => '০১২৩৪৫৬৭৮৯'[d]) : String(s))
+const bnum = (s, lang) => (lang === 'bn' ? String(s).replace(/\d/g, (d) => '০১২৩৪৫৬৭৮৯'[d]) : String(s))
 
 // Picture with a soft placeholder while it loads (and if it fails).
 export function Photo({ src, alt = '', className = '', label, rounded = 'rounded-3xl', eager = false }) {
@@ -70,7 +70,7 @@ export function ThemeToggle({ compact = false, cycle = false }) {
   )
 }
 
-export function LangToggle() {
+function LangToggle() {
   const { lang, setLang } = useLang()
   return (
     <button type="button" onClick={() => setLang(lang === 'bn' ? 'en' : 'bn')}
@@ -81,7 +81,7 @@ export function LangToggle() {
   )
 }
 
-export const NAV = [
+const NAV = [
   ['/services', { bn: 'সেবা', en: 'Services' }],
   ['/problems', { bn: 'দাঁতের সমস্যা', en: 'Problems' }],
   ['/doctors', { bn: 'ডাক্তার', en: 'Doctors' }],

@@ -12,7 +12,7 @@ import { PatientDetail, Patients } from './Patients'
 import { RxEditor, RxList, RxView } from './Rx'
 import StoriesAdmin from './StoriesAdmin'
 import Medicines from './Medicines'
-import Dues from './Billing'
+import Dues, { MoneyPanel } from './Billing'
 
 export default function AdminApp() {
   const [user, setUser] = useState(undefined)
@@ -141,7 +141,7 @@ function Shell({ user, onOut }) {
     ['patients', 'user', 'Patients'],
     ['scan', 'qr', 'QR Scan'],
     ['rx', 'rx', 'Prescriptions'],
-    ['dues', 'wallet', 'বাকির হিসাব'],
+    ['dues', 'wallet', 'টাকার হিসাব'],
     ['medicines', 'pill', 'ওষুধের তালিকা'],
     ['stories', 'image', 'Before / After'],
     ['settings', 'gear', 'Settings'],
@@ -248,6 +248,7 @@ function Dashboard() {
           ))}
         </div>
       </div>
+      <MoneyPanel />
     </div>
   )
 }
@@ -284,9 +285,9 @@ function Settings() {
         {s.sessions.map((x, i) => (
           <div key={x.key} className="session-edit">
             <label className="check"><input type="checkbox" checked={x.enabled} onChange={(e) => setSession(i, { enabled: e.target.checked })} /> {x.key === 'morning' ? 'Morning session' : 'Evening session'}</label>
-            <input type="time" value={x.start} onChange={(e) => setSession(i, { start: e.target.value })} />
+            <input type="time" aria-label={`Session ${i + 1} start`} value={x.start} onChange={(e) => setSession(i, { start: e.target.value })} />
             <span>to</span>
-            <input type="time" value={x.end} onChange={(e) => setSession(i, { end: e.target.value })} />
+            <input type="time" aria-label={`Session ${i + 1} end`} value={x.end} onChange={(e) => setSession(i, { end: e.target.value })} />
           </div>
         ))}
         <div className="full-col">
@@ -304,7 +305,7 @@ function Settings() {
         <div className="full-col">
           <b>Holidays / leave days</b>
           <div className="wd-row">
-            <input type="date" value={holiday} onChange={(e) => setHoliday(e.target.value)} />
+            <input type="date" aria-label="Holiday date" value={holiday} onChange={(e) => setHoliday(e.target.value)} />
             <button className="btn btn-outline btn-sm" onClick={() => { if (holiday && !s.holidays.includes(holiday)) setS({ ...s, holidays: [...s.holidays, holiday].sort() }); setHoliday('') }}>Add</button>
             {s.holidays.map((h) => (
               <span key={h} className="pill">{fmtDate(h)} <button className="x" onClick={() => setS({ ...s, holidays: s.holidays.filter((d) => d !== h) })}>×</button></span>

@@ -91,7 +91,7 @@ export default function StoriesAdmin() {
               <div className="row-gap">
                 <button className="btn btn-ghost btn-sm" onClick={() => setEdit(s)}><Icon name="edit" size={16} /> Edit</button>
                 <button className="btn btn-ghost btn-sm" onClick={() => toggle(s)}>{s.published ? 'Hide' : 'Publish'}</button>
-                <button className="btn btn-ghost btn-sm danger" onClick={() => del(s)}><Icon name="trash" size={16} /></button>
+                <button className="btn btn-ghost btn-sm danger" aria-label="মুছুন" title="মুছুন" onClick={() => del(s)}><Icon name="trash" size={16} /></button>
               </div>
             </div>
           ))}
