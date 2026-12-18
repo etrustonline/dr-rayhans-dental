@@ -235,7 +235,7 @@ export function CtaBand({ title, sub }) {
       <div className="s-wrap flex flex-wrap items-center justify-between gap-6 py-14">
         <div className="flex min-w-0 flex-[1_1_420px] flex-col gap-1.5 text-white">
           <h2 className="m-0 text-[clamp(1.6rem,3vw,2.1rem)] leading-tight">{title || (lang === 'bn' ? 'দাঁতের সমস্যা ফেলে রাখবেন না' : 'Don’t put off dental problems')}</h2>
-          <p className="m-0 text-[17px] text-white/85">{sub || (lang === 'bn' ? 'খালি স্লট বেছে নিন — একটি সময়ে একজন রোগী। এসএমএস বা ইমেইলে কনফার্মেশন পাবেন।' : 'Pick a free slot — one patient per slot. Confirmation by SMS or email.')}</p>
+          <p className="m-0 text-[17px] text-white">{sub || (lang === 'bn' ? 'খালি স্লট বেছে নিন — একটি সময়ে একজন রোগী। এসএমএস বা ইমেইলে কনফার্মেশন পাবেন।' : 'Pick a free slot — one patient per slot. Confirmation by SMS or email.')}</p>
         </div>
         <div className="flex flex-wrap gap-3">
           <Link to="/book" className="s-btn bg-white text-[17px] !text-navy">{lang === 'bn' ? 'অনলাইনে সিরিয়াল নিন' : 'Book online'}</Link>

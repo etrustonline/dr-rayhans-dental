@@ -244,7 +244,7 @@ function Emergency() {
               <p className="m-0 text-[15.5px] text-ink2">{lang === 'bn' ? 'মুখ বা চোয়াল ফুলে যায় ও জ্বর থাকে, দুর্ঘটনায় দাঁত পড়ে বা ভেঙে যায়, বা রক্ত পড়া না থামে। শ্বাস নিতে বা ঢোক গিলতে কষ্ট হলে সরাসরি হাসপাতালের জরুরি বিভাগে যান।' : 'Your face or jaw is swollen with fever, a tooth is knocked out or broken, or bleeding will not stop. If breathing or swallowing is difficult, go straight to a hospital emergency department.'}</p>
             </div>
           </div>
-          <a href={`tel:${CLINIC.phones[0].replace(/[^\d+]/g, '')}`} className="s-btn bg-bad !text-white"><SIcon name="phone" size={20} />{lang === 'bn' ? 'এখনই কল করুন' : 'Call now'}</a>
+          <a href={`tel:${CLINIC.phones[0].replace(/[^\d+]/g, '')}`} className="s-btn !bg-[#c0392b] hover:!bg-[#a5301f] !text-white"><SIcon name="phone" size={20} />{lang === 'bn' ? 'এখনই কল করুন' : 'Call now'}</a>
         </div>
       </div>
     </section>
