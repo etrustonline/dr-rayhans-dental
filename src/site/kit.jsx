@@ -115,18 +115,18 @@ export function SiteNav() {
               <span className="block text-[12.5px] font-medium text-ink2">Dental Care · Motijheel</span>
             </span>
           </Link>
-          <div className="hidden items-center gap-4 whitespace-nowrap text-[15px] xl:flex 2xl:gap-5">
+          <div className="hidden items-center gap-4 whitespace-nowrap text-[15px] min-[1440px]:flex min-[1600px]:gap-5">
             {NAV.map(([to, label]) => (
               <NavLink key={to} to={to} className={({ isActive }) => `py-2 no-underline hover:text-brand ${isActive ? 'font-semibold text-link' : 'text-ink2'}`}>{L(label, lang)}</NavLink>
             ))}
           </div>
-          <div className="hidden shrink-0 items-center gap-2 whitespace-nowrap xl:flex">
+          <div className="hidden shrink-0 items-center gap-2 whitespace-nowrap min-[1440px]:flex">
             <ThemeToggle cycle />
             <Link to="/portal" className="rounded-full border border-line px-3.5 py-2 text-sm font-semibold text-ink no-underline hover:border-brand">{lang === 'bn' ? 'আমার প্রেসক্রিপশন' : 'Prescriptions'}</Link>
             <LangToggle />
             <Link to="/book" className="s-btn s-btn-primary !min-h-[42px] !px-5 text-[15px]">{lang === 'bn' ? 'সিরিয়াল নিন' : 'Book now'}</Link>
           </div>
-          <div className="flex items-center gap-2 xl:hidden">
+          <div className="flex items-center gap-2 min-[1440px]:hidden">
             <Link to="/book" className="s-btn s-btn-primary !min-h-[42px] !px-4 text-sm">{lang === 'bn' ? 'সিরিয়াল' : 'Book'}</Link>
             <button type="button" aria-expanded={open} aria-label={lang === 'bn' ? 'মেনু' : 'Menu'} onClick={() => setOpen(!open)}
               className="flex h-11 w-11 cursor-pointer items-center justify-center rounded-xl border border-line bg-card text-ink">
@@ -135,7 +135,7 @@ export function SiteNav() {
           </div>
         </nav>
         {open && (
-          <div className="border-t border-line bg-bg xl:hidden">
+          <div className="border-t border-line bg-bg min-[1440px]:hidden">
             <div className="s-wrap flex flex-col gap-1 py-3">
               {NAV.map(([to, label]) => (
                 <NavLink key={to} to={to} className={({ isActive }) => `rounded-xl px-3 py-3 text-base no-underline ${isActive ? 'bg-brandl font-semibold text-link' : 'text-ink'}`}>{L(label, lang)}</NavLink>
