@@ -109,8 +109,8 @@ export const PROBLEM_CATS = {
 
 export const URGENCY = {
   urgent: { bn: 'জরুরি হতে পারে', en: 'Can be urgent', tone: 'bad' },
-  soon: { bn: 'শীঘ্রই দেখান', en: 'See us soon', tone: 'warn' },
-  routine: { bn: 'নিয়মিত চেকআপে', en: 'At a routine visit', tone: 'ok' },
+  soon: { bn: 'দ্রুত চিকিৎসা নিন', en: 'See us soon', tone: 'warn' },
+  routine: { bn: 'নিয়মিত চেকআপে দেখান', en: 'At a routine visit', tone: 'ok' },
 }
 
 // Same red flags on every problem page

@@ -20,7 +20,7 @@ function Hero() {
   const slides = [
     { k: { bn: 'মতিঝিল, ঢাকা · আধুনিক ডেন্টাল কেয়ার', en: 'Motijheel, Dhaka · Modern dental care' }, a: { bn: 'সুন্দর হাসির জন্য', en: 'Specialist dental care' }, b: { bn: 'বিশেষজ্ঞ দন্ত চিকিৎসা', en: 'for a beautiful smile' }, s: { bn: 'ইমপ্লান্ট, অর্থোডন্টিক্স, রুট ক্যানাল, শিশুদের দাঁতের চিকিৎসা ও ওরাল সার্জারি — অভিজ্ঞ ওরাল ও ডেন্টাল সার্জনদের হাতে।', en: 'Implants, orthodontics, root canal, children’s dentistry and oral surgery — by experienced oral & dental surgeons.' }, media: 'tooth' },
     { k: { bn: 'ঝকঝকে, জীবাণুমুক্ত চেম্বার', en: 'Spotless, sterile clinic' }, a: { bn: 'আধুনিক যন্ত্রে', en: 'Modern equipment,' }, b: { bn: 'আরামদায়ক চিকিৎসা', en: 'comfortable care' }, s: { bn: 'প্রতিটি রোগীর জন্য জীবাণুমুক্ত যন্ত্র, আরামদায়ক পরিবেশ আর ধাপে ধাপে বুঝিয়ে চিকিৎসা।', en: 'Sterile instruments for every patient, a calm room and every step explained.' }, media: PHOTOS.clinicRoom },
-    { k: { bn: 'কিডস কর্নার', en: 'Kids corner' }, a: { bn: 'ছোট্ট দাঁত,', en: 'Little teeth,' }, b: { bn: 'বড় যত্ন', en: 'big care' }, s: { bn: 'খেলার ছলে, ভয় না দেখিয়ে শিশুদের দাঁতের চিকিৎসা — যাতে ডেন্টিস্টের কাছে আসা হয় আনন্দের।', en: 'Playful, fear-free care so children enjoy visiting the dentist.' }, media: PHOTOS.kidsDentist },
+    { k: { bn: 'কিডস কর্নার', en: 'Kids corner' }, a: { bn: 'ছোট্ট দাঁতের', en: 'Little teeth,' }, b: { bn: 'বড় যত্ন', en: 'big care' }, s: { bn: 'খেলার ছলে, ভয় না দেখিয়ে শিশুদের দাঁতের চিকিৎসা — যাতে ডেন্টিস্টের কাছে আসতে শিশুর ভালো লাগে।', en: 'Playful, fear-free care so children enjoy visiting the dentist.' }, media: PHOTOS.kidsDentist },
   ]
   const motion = !reduceMotion()
   return (
@@ -87,7 +87,7 @@ function ProblemPicker() {
   return (
     <section className="bg-bg">
       <div className="s-wrap flex flex-col gap-8 py-20">
-        <SectionHead kicker={lang === 'bn' ? 'দাঁতের সমস্যা গাইড' : 'Dental problem guide'} title={lang === 'bn' ? 'আপনার সমস্যা কী?' : 'What’s bothering you?'} sub={lang === 'bn' ? 'সমস্যাটি বেছে নিন — লক্ষণ, ঘরে কী করবেন আর কখন ডাক্তার দেখাবেন, সব এক জায়গায়।' : 'Pick a problem — symptoms, first aid at home and when to see a dentist.'} />
+        <SectionHead kicker={lang === 'bn' ? 'দাঁতের সমস্যা গাইড' : 'Dental problem guide'} title={lang === 'bn' ? 'দাঁতের কোন সমস্যায় ভুগছেন?' : 'What’s bothering you?'} sub={lang === 'bn' ? 'আপনার সমস্যাটি বেছে নিন — লক্ষণ, ঘরে প্রাথমিক করণীয় এবং কখন চিকিৎসকের কাছে যাবেন, সব এক জায়গায়।' : 'Pick a problem — symptoms, first aid at home and when to see a dentist.'} />
         <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,150px),1fr))] gap-3 sm:grid-cols-[repeat(auto-fit,minmax(250px,1fr))] sm:gap-4">
           {pick.map((p) => (
             <Link key={p.slug} to={`/problems/${p.slug}`} className="s-card s-lift flex flex-col items-start gap-3 p-4 text-ink no-underline sm:flex-row sm:items-center sm:gap-3.5 sm:p-5">
@@ -96,7 +96,7 @@ function ProblemPicker() {
             </Link>
           ))}
         </div>
-        <Link to="/problems" className="s-link flex items-center gap-2 self-center py-2">{lang === 'bn' ? 'সব সমস্যা দেখুন' : 'See all problems'}<SIcon name="arrow" size={18} /></Link>
+        <Link to="/problems" className="s-link flex items-center gap-2 self-center py-2">{lang === 'bn' ? 'সব সমস্যার তালিকা' : 'See all problems'}<SIcon name="arrow" size={18} /></Link>
       </div>
     </section>
   )
@@ -128,15 +128,15 @@ function Why() {
   const items = [
     ['shield', ['জীবাণুমুক্ত যন্ত্রপাতি', 'প্রতিটি রোগীর জন্য জীবাণুমুক্ত যন্ত্র ও একবার ব্যবহারযোগ্য সামগ্রী।'], ['Sterile instruments', 'Sterilised tools and single-use supplies for every patient.']],
     ['users', ['বিশেষজ্ঞ সার্জন', 'ঢাকা মেডিকেল ও ঢাকা ডেন্টাল কলেজে প্রশিক্ষিত ওরাল ও ডেন্টাল সার্জন।'], ['Specialist surgeons', 'Oral & dental surgeons trained at Dhaka Medical and Dhaka Dental College.']],
-    ['calendar', ['অপেক্ষা কম', 'অনলাইনে নির্দিষ্ট সময় বুক করুন — একটি স্লটে একজন রোগী।'], ['Less waiting', 'Book an exact time online — one patient per slot.']],
-    ['doc', ['ডিজিটাল প্রেসক্রিপশন', 'পেশেন্ট আইডিতে সব প্রেসক্রিপশন, PDF ও হোয়াটসঅ্যাপে।'], ['Digital prescriptions', 'All prescriptions on your patient ID, as PDF or on WhatsApp.']],
+    ['calendar', ['অপেক্ষার ঝামেলা নেই', 'অনলাইনে নির্দিষ্ট সময় বুক করুন — একটি স্লটে একজন রোগী।'], ['Less waiting', 'Book an exact time online — one patient per slot.']],
+    ['doc', ['ডিজিটাল প্রেসক্রিপশন', 'পেশেন্ট আইডিতে সব প্রেসক্রিপশন সংরক্ষিত থাকে — PDF বা হোয়াটসঅ্যাপে পাবেন।'], ['Digital prescriptions', 'All prescriptions on your patient ID, as PDF or on WhatsApp.']],
   ]
   return (
     <section className="bg-bg">
       <div className="s-wrap flex flex-wrap items-center gap-12 py-20">
         <Photo src={PHOTOS.smile} alt={lang === 'bn' ? 'আত্মবিশ্বাসী হাসি' : 'A confident smile'} className="aspect-[4/3] min-w-0 flex-[1_1_420px]" />
         <div className="flex min-w-0 flex-[1_1_420px] flex-col gap-6">
-          <SectionHead center={false} kicker={lang === 'bn' ? 'কেন আমরা' : 'Why us'} title={lang === 'bn' ? 'নিরাপদ, আধুনিক ও যত্নশীল চিকিৎসা' : 'Safe, modern and caring'} />
+          <SectionHead center={false} kicker={lang === 'bn' ? 'কেন আমাদের বেছে নেবেন' : 'Why us'} title={lang === 'bn' ? 'নিরাপদ, আধুনিক ও যত্নশীল চিকিৎসা' : 'Safe, modern and caring'} />
           <div className="flex flex-col gap-5">
             {items.map(([i, bn, en]) => {
               const [t, d] = lang === 'bn' ? bn : en
@@ -209,7 +209,7 @@ function Stories() {
   return (
     <section className="bg-bg">
       <div className="s-wrap flex flex-col gap-8 py-20">
-        <SectionHead kicker={lang === 'bn' ? 'বিফোর · আফটার' : 'Before · after'} title={lang === 'bn' ? 'হাসির পরিবর্তনের গল্প' : 'Smile transformations'} sub={lang === 'bn' ? 'শুধু আমাদের রোগীদের আসল ছবি, তাঁদের অনুমতি নিয়ে প্রকাশিত।' : 'Only our own patients’ real photos, shared with their permission.'} />
+        <SectionHead kicker={lang === 'bn' ? 'বিফোর · আফটার' : 'Before · after'} title={lang === 'bn' ? 'চিকিৎসার আগে ও পরে' : 'Smile transformations'} sub={lang === 'bn' ? 'শুধু আমাদের রোগীদের আসল ছবি, তাঁদের অনুমতি নিয়ে প্রকাশিত।' : 'Only our own patients’ real photos, shared with their permission.'} />
         {items && items.length > 0 ? (
           <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,320px),1fr))] gap-5">
             {items.map((s) => (
@@ -225,7 +225,7 @@ function Stories() {
             <p className="m-0 text-ink2">{lang === 'bn' ? 'আসল রোগীদের বিফোর-আফটার শিগগির যোগ হবে।' : 'Real patient before-and-after cases are coming soon.'}</p>
           </div>
         )}
-        <Link to="/stories" className="s-link self-center py-2">{lang === 'bn' ? 'সব গল্প দেখুন →' : 'See all stories →'}</Link>
+        <Link to="/stories" className="s-link self-center py-2">{lang === 'bn' ? 'সব কেস দেখুন →' : 'See all stories →'}</Link>
       </div>
     </section>
   )
@@ -240,7 +240,7 @@ function Emergency() {
           <div className="flex min-w-0 flex-[1_1_480px] items-start gap-4">
             <span className="flex h-12 w-12 flex-none items-center justify-center rounded-2xl bg-card text-bad"><SIcon name="alert" /></span>
             <div>
-              <h2 className="m-0 mb-1 text-[22px] text-ink">{lang === 'bn' ? 'দেরি না করে আসুন যদি…' : 'Come in without delay if…'}</h2>
+              <h2 className="m-0 mb-1 text-[22px] text-ink">{lang === 'bn' ? 'যেসব ক্ষেত্রে দেরি করবেন না' : 'Come in without delay if…'}</h2>
               <p className="m-0 text-[15.5px] text-ink2">{lang === 'bn' ? 'মুখ বা চোয়াল ফুলে যায় ও জ্বর থাকে, দুর্ঘটনায় দাঁত পড়ে বা ভেঙে যায়, বা রক্ত পড়া না থামে। শ্বাস নিতে বা ঢোক গিলতে কষ্ট হলে সরাসরি হাসপাতালের জরুরি বিভাগে যান।' : 'Your face or jaw is swollen with fever, a tooth is knocked out or broken, or bleeding will not stop. If breathing or swallowing is difficult, go straight to a hospital emergency department.'}</p>
             </div>
           </div>
@@ -257,7 +257,7 @@ function Faq() {
   return (
     <section className="bg-bg2">
       <div className="mx-auto flex max-w-[860px] flex-col gap-7 px-6 py-20">
-        <SectionHead kicker={lang === 'bn' ? 'সাধারণ প্রশ্ন' : 'FAQ'} title={lang === 'bn' ? 'আপনার যা জানা দরকার' : 'Good to know'} />
+        <SectionHead kicker={lang === 'bn' ? 'প্রশ্নোত্তর' : 'FAQ'} title={lang === 'bn' ? 'সচরাচর জিজ্ঞাসা' : 'Good to know'} />
         <div className="flex flex-col gap-3">
           {HOME_FAQ[lang].map(([q, a], i) => (
             <div key={i} className="s-card">

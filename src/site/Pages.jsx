@@ -84,8 +84,8 @@ export function ServiceDetailPage() {
             <h1 className="m-0 text-[clamp(2rem,4.4vw,2.9rem)] leading-[1.2] text-ink">{L(s.name, lang)}</h1>
             <p className="m-0 text-lg text-ink2">{L(s.short, lang)}</p>
             <div className="flex flex-wrap gap-3 pt-1">
-              <Link to="/book" className="s-btn s-btn-primary">{lang === 'bn' ? 'এই চিকিৎসার জন্য সিরিয়াল' : 'Book this treatment'}</Link>
-              <a href={`tel:${tel}`} className="s-btn s-btn-ghost">{lang === 'bn' ? 'প্রশ্ন থাকলে কল করুন' : 'Questions? Call us'}</a>
+              <Link to="/book" className="s-btn s-btn-primary">{lang === 'bn' ? 'এই চিকিৎসার সিরিয়াল নিন' : 'Book this treatment'}</Link>
+              <a href={`tel:${tel}`} className="s-btn s-btn-ghost">{lang === 'bn' ? 'জানতে কল করুন' : 'Questions? Call us'}</a>
             </div>
           </div>
           <Photo src={s.photo ? PHOTOS[s.photo] : null} alt="" className="aspect-[4/3] min-w-0 flex-[1_1_400px]" eager />
@@ -95,9 +95,9 @@ export function ServiceDetailPage() {
         <div className="s-wrap flex flex-wrap items-start gap-10 pb-20 pt-14">
           <article className="flex min-w-0 flex-[999_1_600px] flex-col gap-10 text-[16.5px] text-ink">
             <ReviewNote />
-            <div className="flex flex-col gap-3.5"><h2 className="m-0 text-[28px]">{lang === 'bn' ? 'কখন দরকার হয়?' : 'When is it needed?'}</h2><List items={L(s.when, lang)} /></div>
+            <div className="flex flex-col gap-3.5"><h2 className="m-0 text-[28px]">{lang === 'bn' ? 'কখন এই চিকিৎসা প্রয়োজন' : 'When is it needed?'}</h2><List items={L(s.when, lang)} /></div>
             <div className="flex flex-col gap-4">
-              <h2 className="m-0 text-[28px]">{lang === 'bn' ? 'ধাপে ধাপে কী হয়' : 'What happens, step by step'}</h2>
+              <h2 className="m-0 text-[28px]">{lang === 'bn' ? 'চিকিৎসার ধাপসমূহ' : 'What happens, step by step'}</h2>
               <ol className="m-0 flex list-none flex-col gap-4 p-0">
                 {L(s.steps, lang).map(([t, d], i) => (
                   <li key={t} className="flex items-start gap-4">
@@ -110,7 +110,7 @@ export function ServiceDetailPage() {
             <div className="s-card flex flex-col gap-3 bg-bg2 p-6"><h2 className="m-0 text-2xl">{lang === 'bn' ? 'চিকিৎসার পরে যত্ন' : 'Aftercare'}</h2><List items={L(s.after, lang)} icon="shield" /></div>
             {s.faq && (
               <div className="flex flex-col gap-3">
-                <h2 className="m-0 text-[28px]">{lang === 'bn' ? 'সাধারণ প্রশ্ন' : 'Common questions'}</h2>
+                <h2 className="m-0 text-[28px]">{lang === 'bn' ? 'প্রশ্নোত্তর' : 'Common questions'}</h2>
                 {L(s.faq, lang).map(([q, a]) => (
                   <details key={q} className="s-card px-5"><summary className="cursor-pointer py-4 font-semibold">{q}</summary><p className="m-0 mb-4 text-ink2">{a}</p></details>
                 ))}
@@ -155,8 +155,8 @@ export function ProblemsPage() {
   return (
     <>
       <PageHero crumbs={[[null, lang === 'bn' ? 'দাঁতের সমস্যা গাইড' : 'Dental problem guide']]} kicker={lang === 'bn' ? 'দাঁতের সমস্যা গাইড' : 'Dental problem guide'}
-        title={lang === 'bn' ? 'আপনার সমস্যা খুঁজুন, কী করবেন জানুন' : 'Find your problem, know what to do'}
-        sub={lang === 'bn' ? 'লক্ষণ, ঘরে প্রাথমিক যত্ন, কী করবেন না, আর কখন দেরি না করে ডাক্তার দেখাবেন — সহজ ভাষায়।' : 'Symptoms, first aid at home, what to avoid and when to see a dentist — in plain words.'}>
+        title={lang === 'bn' ? 'দাঁতের সমস্যা ও করণীয়' : 'Find your problem, know what to do'}
+        sub={lang === 'bn' ? 'প্রতিটি সমস্যার লক্ষণ, কারণ, ঘরে প্রাথমিক করণীয় এবং কখন দেরি না করে চিকিৎসকের কাছে যাবেন — সহজ ভাষায়।' : 'Symptoms, first aid at home, what to avoid and when to see a dentist — in plain words.'}>
         <form role="search" onSubmit={(e) => e.preventDefault()} className="mt-2 flex max-w-[640px] items-center gap-2.5 rounded-full border border-line bg-card py-1.5 pl-4 pr-1.5">
           <label htmlFor="pq" className="flex text-ink2"><SIcon name="search" size={20} /><span className="sr-only">{lang === 'bn' ? 'খুঁজুন' : 'Search'}</span></label>
           <input id="pq" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={lang === 'bn' ? 'যেমন: দাঁতে ব্যথা, মাড়ি দিয়ে রক্ত…' : 'e.g. toothache, bleeding gums…'}
@@ -173,7 +173,7 @@ export function ProblemsPage() {
                 <div className="flex items-start justify-between gap-2"><span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-brandl text-link"><SIcon name={p.icon} /></span><UrgencyChip k={p.urg} /></div>
                 <h2 className="m-0 text-[17px] leading-snug sm:text-[19px]">{L(p.name, lang)}</h2>
                 <p className="m-0 hidden text-[14.5px] text-ink2 sm:block">{L(p.short, lang)}</p>
-                <span className="mt-auto flex items-center gap-1.5 text-[14.5px] font-semibold text-link">{lang === 'bn' ? 'কী করবেন দেখুন' : 'What to do'}<SIcon name="arrow" size={16} /></span>
+                <span className="mt-auto flex items-center gap-1.5 text-[14.5px] font-semibold text-link">{lang === 'bn' ? 'করণীয় জানুন' : 'What to do'}<SIcon name="arrow" size={16} /></span>
               </Link>
             ))}
           </div>
@@ -195,7 +195,7 @@ export function ProblemDetailPage() {
   if (!p) return <NotFoundPage />
   const treats = p.treat.map((t) => SERVICES.find((s) => s.slug === t)).filter(Boolean)
   const related = PROBLEMS.filter((x) => x.slug !== p.slug && x.cat === p.cat).slice(0, 4)
-  const sections = [['sym', lang === 'bn' ? 'লক্ষণ' : 'Symptoms'], ['cause', lang === 'bn' ? 'কেন হয়' : 'Causes'], ['home', lang === 'bn' ? 'ঘরে কী করবেন' : 'At home'], ['dont', lang === 'bn' ? 'কী করবেন না' : 'Avoid'], ['urgent', lang === 'bn' ? 'কখন সাথে সাথে আসবেন' : 'When to come at once'], ['treat', lang === 'bn' ? 'চিকিৎসা' : 'Treatment']]
+  const sections = [['sym', lang === 'bn' ? 'লক্ষণ' : 'Symptoms'], ['cause', lang === 'bn' ? 'কারণ' : 'Causes'], ['home', lang === 'bn' ? 'প্রাথমিক করণীয়' : 'At home'], ['dont', lang === 'bn' ? 'যা করবেন না' : 'Avoid'], ['urgent', lang === 'bn' ? 'যেসব লক্ষণে দেরি করবেন না' : 'When to come at once'], ['treat', lang === 'bn' ? 'চিকিৎসা' : 'Treatment']]
   return (
     <>
       <section className="border-b border-line bg-bg2">
@@ -205,7 +205,7 @@ export function ProblemDetailPage() {
           <h1 className="m-0 text-[clamp(2rem,4.4vw,2.9rem)] leading-[1.2] text-ink">{L(p.name, lang)}</h1>
           <p className="m-0 max-w-[720px] text-lg text-ink2">{L(p.short, lang)}</p>
           <div className="flex flex-wrap gap-3 pt-1">
-            <Link to="/book" className="s-btn s-btn-primary">{lang === 'bn' ? 'ডাক্তার দেখাতে সিরিয়াল নিন' : 'Book a dentist'}</Link>
+            <Link to="/book" className="s-btn s-btn-primary">{lang === 'bn' ? 'চিকিৎসকের সিরিয়াল নিন' : 'Book a dentist'}</Link>
             <a href={`tel:${tel}`} className="s-btn s-btn-ghost">{lang === 'bn' ? 'কল করুন' : 'Call us'}</a>
           </div>
         </div>
@@ -220,7 +220,7 @@ export function ProblemDetailPage() {
             <ReviewNote />
             <div id="sym" className="flex scroll-mt-24 flex-col gap-3"><h2 className="m-0 text-[28px]">{sections[0][1]}</h2><List items={L(p.sym, lang)} /></div>
             <div id="cause" className="flex scroll-mt-24 flex-col gap-3"><h2 className="m-0 text-[28px]">{sections[1][1]}</h2><List items={L(p.cause, lang)} icon="search" /></div>
-            <div id="home" className="flex scroll-mt-24 flex-col gap-3 rounded-2xl border border-ok/30 bg-okl p-6"><h2 className="m-0 text-[22px]">{lang === 'bn' ? 'ঘরে কী করবেন (প্রাথমিক যত্ন)' : 'At home (first aid)'}</h2><List items={L(p.home, lang)} tone="text-ok" /></div>
+            <div id="home" className="flex scroll-mt-24 flex-col gap-3 rounded-2xl border border-ok/30 bg-okl p-6"><h2 className="m-0 text-[22px]">{lang === 'bn' ? 'ঘরে প্রাথমিক করণীয়' : 'At home (first aid)'}</h2><List items={L(p.home, lang)} tone="text-ok" /></div>
             <div id="dont" className="flex scroll-mt-24 flex-col gap-3 rounded-2xl border border-bad/30 bg-badl p-6"><h2 className="m-0 text-[22px]">{sections[3][1]}</h2><List items={L(p.dont, lang)} icon="x" tone="text-bad" /></div>
             <div id="urgent" className="flex scroll-mt-24 flex-col gap-3 rounded-2xl bg-navy p-6 text-white">
               <h2 className="m-0 flex items-center gap-2.5 text-[22px] text-white"><span className="text-[#fdb022]"><SIcon name="alert" /></span>{sections[4][1]}</h2>
@@ -229,7 +229,7 @@ export function ProblemDetailPage() {
             </div>
             <div id="treat" className="flex scroll-mt-24 flex-col gap-3.5">
               <h2 className="m-0 text-[28px]">{lang === 'bn' ? 'সম্ভাব্য চিকিৎসা' : 'Possible treatment'}</h2>
-              <p className="m-0 text-ink2">{lang === 'bn' ? 'কারণ অনুযায়ী ডাক্তার ঠিক করবেন — সাধারণত:' : 'The dentist decides after finding the cause — usually:'}</p>
+              <p className="m-0 text-ink2">{lang === 'bn' ? 'পরীক্ষার পর কারণ অনুযায়ী চিকিৎসক ঠিক করবেন। সাধারণত:' : 'The dentist decides after finding the cause — usually:'}</p>
               <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,200px),1fr))] gap-3">
                 {treats.map((s) => <Link key={s.slug} to={`/services/${s.slug}`} className="s-card s-lift flex flex-col gap-1.5 p-4 text-ink no-underline"><span className="text-link"><SIcon name={s.icon} /></span><strong>{L(s.name, lang)}</strong></Link>)}
               </div>
@@ -324,7 +324,7 @@ export function KidsPage() {
       </section>
       <section className="bg-bg">
         <div className="s-wrap flex flex-col gap-7 py-20">
-          <SectionHead kicker={lang === 'bn' ? 'বয়স অনুযায়ী যত্ন' : 'Care by age'} title={lang === 'bn' ? 'কোন বয়সে কী করবেন' : 'What to do at each age'} />
+          <SectionHead kicker={lang === 'bn' ? 'শিশুর বৃদ্ধির ধাপ' : 'Care by age'} title={lang === 'bn' ? 'বয়স অনুযায়ী দাঁতের যত্ন' : 'What to do at each age'} />
           <ol className="m-0 grid list-none grid-cols-[repeat(auto-fit,minmax(min(100%,240px),1fr))] gap-4 p-0">
             {KIDS_AGES[lang].map(([a, t, d]) => (
               <li key={a} className="flex flex-col gap-2 rounded-3xl border border-pinkline bg-card p-5">
@@ -376,7 +376,7 @@ export function ContactPage() {
   ]
   return (
     <>
-      <PageHero crumbs={[[null, lang === 'bn' ? 'যোগাযোগ' : 'Contact']]} kicker={lang === 'bn' ? 'যোগাযোগ' : 'Contact'} title={lang === 'bn' ? 'আমরা আছি আপনার পাশে' : 'We’re here to help'}
+      <PageHero crumbs={[[null, lang === 'bn' ? 'যোগাযোগ' : 'Contact']]} kicker={lang === 'bn' ? 'যোগাযোগ' : 'Contact'} title={lang === 'bn' ? 'যোগাযোগ করুন' : 'We’re here to help'}
         sub={lang === 'bn' ? 'কল, হোয়াটসঅ্যাপ বা মেসেজ — যেভাবে সুবিধা। জরুরি হলে সরাসরি কল করুন।' : 'Call, WhatsApp or message us — whatever suits you. For emergencies, please call.'} />
       <section className="bg-bg">
         <div className="s-wrap flex flex-wrap items-start gap-7 pb-20 pt-12">
