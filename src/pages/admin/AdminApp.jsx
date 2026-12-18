@@ -12,6 +12,7 @@ import { PatientDetail, Patients } from './Patients'
 import { RxEditor, RxList, RxView } from './Rx'
 import StoriesAdmin from './StoriesAdmin'
 import Medicines from './Medicines'
+import Dues from './Billing'
 
 export default function AdminApp() {
   const [user, setUser] = useState(undefined)
@@ -140,6 +141,7 @@ function Shell({ user, onOut }) {
     ['patients', 'user', 'Patients'],
     ['scan', 'qr', 'QR Scan'],
     ['rx', 'rx', 'Prescriptions'],
+    ['dues', 'wallet', 'বাকির হিসাব'],
     ['medicines', 'pill', 'ওষুধের তালিকা'],
     ['stories', 'image', 'Before / After'],
     ['settings', 'gear', 'Settings'],
@@ -181,6 +183,7 @@ function Shell({ user, onOut }) {
             <Route path="rx/:id/edit" element={<RxEditor />} />
             <Route path="stories" element={<StoriesAdmin />} />
             <Route path="medicines" element={<Medicines />} />
+            <Route path="dues" element={<Dues />} />
             <Route path="settings" element={<Settings />} />
             <Route path="*" element={<Navigate to="/admin" replace />} />
           </Routes>

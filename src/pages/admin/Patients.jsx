@@ -4,6 +4,7 @@ import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { db } from '../../lib/db'
 import { fmtDate } from '../../lib/slots'
 import { Icon } from '../../components/Illustrations'
+import { PatientBilling } from './Billing'
 import { Spinner, Toast } from '../../components/ui'
 
 const EMPTY = { name: '', age: '', sex: '', phone: '', email: '', address: '', blood_group: '', medical_history: '', notes: '' }
@@ -154,6 +155,8 @@ export function PatientDetail() {
           <button className="btn btn-ghost" onClick={() => setEditing(true)}><Icon name="edit" size={16} /> Edit details</button>
         </div>
       </div>
+
+      <PatientBilling patient={p} />
 
       <div className="dash-grid">
         <div className="panel">
