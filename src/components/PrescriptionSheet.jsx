@@ -1,4 +1,4 @@
-import { forwardRef, useEffect, useState } from 'react'
+import { forwardRef, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import QRCode from 'qrcode'
 import { CLINIC, DOCTORS, PAD_HOURS, PAD_WARNING } from '../lib/clinic'
 import { fmtDate } from '../lib/slots'
@@ -18,7 +18,7 @@ function DoctorBlock({ d, align }) {
 }
 
 const Field = ({ label, children }) => (
-  <div className="rx-side-sec">
+  <div className={`rx-side-sec ${String(children ?? '').trim() ? 'has' : ''}`}>
     <div className="rx-side-label">{label}</div>
     <div className="rx-side-text">{children}</div>
   </div>
@@ -33,6 +33,26 @@ const PrescriptionSheet = forwardRef(function PrescriptionSheet({ rx, patient },
     QRCode.toDataURL(portalLink(patient.code), { margin: 0, width: 160, color: { dark: '#2d2a7a', light: '#ffffff00' } })
       .then(setQr).catch(() => setQr(''))
   }, [patient?.code])
+
+  // Fit the left column: shrink its text a little if needed, and as a last resort drop the hours box,
+  // so long advice is never cut off.
+  const side = useRef(null)
+  const sideText = [rx.cc, rx.oe, rx.pmh, patient?.medical_history, rx.treatment_plan, rx.advice, rx.treatment_done].join('|')
+  useLayoutEffect(() => {
+    const el = side.current
+    if (!el) return
+    const fit = () => {
+      el.classList.remove('rx-tight')
+      let fs = 11.2
+      el.style.setProperty('--side-fs', `${fs}px`)
+      const over = () => el.scrollHeight > el.clientHeight + 1
+      while (over() && fs > 9) { fs -= 0.4; el.style.setProperty('--side-fs', `${fs}px`) }
+      if (over()) el.classList.add('rx-tight')
+      while (over() && fs > 7.6) { fs -= 0.4; el.style.setProperty('--side-fs', `${fs}px`) }
+    }
+    fit()
+    document.fonts?.ready?.then(fit)
+  }, [sideText])
 
   const meds = (rx.medicines || []).filter((m) => m.name?.trim())
   const sexLabel = patient?.sex === 'F' ? 'F' : patient?.sex === 'M' ? 'M' : patient?.sex || ''
@@ -60,7 +80,7 @@ const PrescriptionSheet = forwardRef(function PrescriptionSheet({ rx, patient },
       </header>
 
       <div className="rx-body">
-        <aside className="rx-side">
+        <aside className="rx-side" ref={side}>
           <Field label="C/C:">{rx.cc}</Field>
           <Field label="O/E:">{rx.oe}</Field>
           <Field label="P/M/H:">{rx.pmh || patient?.medical_history}</Field>
