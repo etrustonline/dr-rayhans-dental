@@ -6,7 +6,23 @@ import { CONFIG, DEMO } from './config'
 import { DEFAULT_SETTINGS, normalizePhone, todayYmd } from './slots'
 import { SAMPLE_STORIES } from './samples'
 
+// Read before the client starts: the client clears the recovery token from the URL.
+const RECOVERY_LINK = typeof window !== 'undefined' && /type=recovery/.test(window.location.hash)
+
 export const supabase = DEMO ? null : createClient(CONFIG.supabaseUrl, CONFIG.supabaseKey)
+
+// Supabase Auth errors in plain Bangla for the login screen.
+function authMessage(error) {
+  const code = error?.code || ''
+  const msg = error?.message || String(error)
+  if (code === 'invalid_credentials' || /invalid login credentials/i.test(msg)) return 'ইমেইল বা পাসওয়ার্ড মেলেনি। আবার দেখে লিখুন।'
+  if (code === 'email_address_not_authorized') return 'রিসেট ইমেইল পাঠানো যায়নি: এই সার্ভারের ইমেইল সার্ভিস এখনো চালু করা হয়নি। ওয়েবসাইট টিমকে জানান।'
+  if (code === 'over_email_send_rate_limit' || /rate limit/i.test(msg)) return 'অল্প সময়ে অনেকবার চেষ্টা হয়েছে। কিছুক্ষণ পরে আবার চেষ্টা করুন।'
+  if (code === 'weak_password') return 'পাসওয়ার্ড দুর্বল। আরও লম্বা ও কঠিন পাসওয়ার্ড দিন।'
+  if (code === 'same_password') return 'নতুন পাসওয়ার্ড আগেরটার মতো হতে পারবে না।'
+  if (/session/i.test(msg) && /missing|expired/i.test(msg)) return 'রিসেট লিংকের মেয়াদ শেষ। আবার "পাসওয়ার্ড ভুলে গেছেন?" থেকে নতুন লিংক নিন।'
+  return msg
+}
 
 const mergeSettings = (s) => ({ ...DEFAULT_SETTINGS, ...(s || {}) })
 const last10 = (p) => String(p || '').replace(/\D/g, '').slice(-10)
@@ -134,9 +150,23 @@ const remote = {
   },
   // ---- auth
   async signIn(email, password) {
-    check(await supabase.auth.signInWithPassword({ email, password }))
+    const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password })
+    if (error) throw new Error(authMessage(error))
     const ok = check(await supabase.rpc('is_staff'))
-    if (!ok) { await supabase.auth.signOut(); throw new Error('This account is not registered as clinic staff.') }
+    if (!ok) { await supabase.auth.signOut(); throw new Error('এই অ্যাকাউন্টটি ক্লিনিক স্টাফ হিসেবে যুক্ত নয়।') }
+  },
+  async requestPasswordReset(email) {
+    const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), { redirectTo: `${window.location.origin}/admin` })
+    if (error) throw new Error(authMessage(error))
+  },
+  async setNewPassword(password) {
+    const { error } = await supabase.auth.updateUser({ password })
+    if (error) throw new Error(authMessage(error))
+  },
+  isRecoveryLink() { return RECOVERY_LINK },
+  onPasswordRecovery(cb) {
+    const { data } = supabase.auth.onAuthStateChange((event) => { if (event === 'PASSWORD_RECOVERY') cb() })
+    return () => data.subscription.unsubscribe()
   },
   async signOut() { await supabase.auth.signOut() },
   async currentUser() {
@@ -281,9 +311,13 @@ const local = {
   },
   async sendSms() { /* demo: nothing is sent */ },
   async signIn(email, password) {
-    if (email.trim().toLowerCase() !== 'admin@demo.com' || password !== 'demo1234') throw new Error('Demo login: admin@demo.com / demo1234')
+    if (email.trim().toLowerCase() !== 'admin@demo.com' || password !== 'demo1234') throw new Error('ডেমো লগইন: admin@demo.com / demo1234')
     try { sessionStorage.setItem('drd_demo_auth', '1') } catch { /* storage blocked */ }
   },
+  async requestPasswordReset() { /* demo: nothing is sent */ },
+  async setNewPassword() { /* demo: nothing to change */ },
+  isRecoveryLink() { return /type=recovery/.test(window.location.hash) },
+  onPasswordRecovery() { return () => {} },
   async signOut() { try { sessionStorage.removeItem('drd_demo_auth') } catch { /* storage blocked */ } },
   async currentUser() {
     try { return sessionStorage.getItem('drd_demo_auth') ? { email: 'admin@demo.com' } : null } catch { return null }

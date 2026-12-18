@@ -14,35 +14,114 @@ import StoriesAdmin from './StoriesAdmin'
 
 export default function AdminApp() {
   const [user, setUser] = useState(undefined)
+  const [recovery, setRecovery] = useState(() => db.isRecoveryLink())
   useEffect(() => { db.currentUser().then(setUser).catch(() => setUser(null)) }, [])
-  if (user === undefined) return <div className="admin-loading"><Spinner label="Loading…" /></div>
+  useEffect(() => db.onPasswordRecovery(() => setRecovery(true)), [])
+  if (recovery) {
+    return <NewPassword onDone={async () => {
+      setRecovery(false)
+      if (window.location.hash) window.history.replaceState(null, '', window.location.pathname)
+      setUser(await db.currentUser().catch(() => null))
+    }} />
+  }
+  if (user === undefined) return <div className="admin-loading"><Spinner label="লোড হচ্ছে…" /></div>
   if (!user) return <Login onIn={setUser} />
   return <Shell user={user} onOut={async () => { await db.signOut(); setUser(null) }} />
 }
 
+function LoginFrame({ title, sub, children, onSubmit }) {
+  return (
+    <div className="login">
+      <form className="login-card auth-card" onSubmit={onSubmit}>
+        <img src={LOGO_SRC} alt="" className="login-logo" />
+        <h1>{title}</h1>
+        <p className="muted">{sub}</p>
+        {children}
+      </form>
+    </div>
+  )
+}
+
+function PasswordField({ label, value, onChange, autoComplete, autoFocus }) {
+  const [show, setShow] = useState(false)
+  return (
+    <label>{label}
+      <span className="pw-wrap">
+        <input type={show ? 'text' : 'password'} value={value} onChange={(e) => onChange(e.target.value)} required
+          autoComplete={autoComplete} autoFocus={autoFocus} />
+        <button type="button" className="pw-toggle" onClick={() => setShow(!show)} aria-pressed={show}>{show ? 'লুকান' : 'দেখুন'}</button>
+      </span>
+    </label>
+  )
+}
+
 function Login({ onIn }) {
+  const [mode, setMode] = useState('login') // login | forgot | sent
   const [email, setEmail] = useState(DEMO ? 'admin@demo.com' : '')
   const [pw, setPw] = useState(DEMO ? 'demo1234' : '')
   const [err, setErr] = useState('')
   const [busy, setBusy] = useState(false)
+  const go = (m) => { setErr(''); setMode(m) }
   const submit = async (e) => {
     e.preventDefault(); setErr(''); setBusy(true)
-    try { await db.signIn(email, pw); onIn(await db.currentUser()) } catch (ex) { setErr(ex.message) } finally { setBusy(false) }
+    try {
+      if (mode === 'login') { await db.signIn(email, pw); onIn(await db.currentUser()) }
+      else { await db.requestPasswordReset(email); setMode('sent') }
+    } catch (ex) { setErr(ex.message) } finally { setBusy(false) }
+  }
+  if (mode === 'sent') {
+    return (
+      <LoginFrame title="ইমেইল দেখুন" sub="ক্লিনিক প্যানেল · Dr. Rayhan’s Dental" onSubmit={(e) => { e.preventDefault(); go('login') }}>
+        <div className="notice ok-notice"><b>{email}</b> ঠিকানায় পাসওয়ার্ড রিসেটের লিংক পাঠানো হয়েছে। ইমেইলের লিংকে ক্লিক করে নতুন পাসওয়ার্ড দিন।</div>
+        <p className="muted sm">কয়েক মিনিটে না এলে Spam ফোল্ডার দেখুন।</p>
+        <button className="btn btn-primary full">লগইনে ফিরে যান</button>
+      </LoginFrame>
+    )
+  }
+  const forgot = mode === 'forgot'
+  return (
+    <LoginFrame title={forgot ? 'পাসওয়ার্ড রিসেট' : 'স্টাফ লগইন'}
+      sub={forgot ? 'আপনার লগইন ইমেইল দিন, রিসেটের লিংক পাঠানো হবে।' : 'ক্লিনিক প্যানেল · Dr. Rayhan’s Dental'} onSubmit={submit}>
+      {DEMO && <div className="notice">ডেমো লগইন: <b>admin@demo.com</b> / <b>demo1234</b></div>}
+      <label>ইমেইল<input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required autoComplete="username" inputMode="email" /></label>
+      {!forgot && <PasswordField label="পাসওয়ার্ড" value={pw} onChange={setPw} autoComplete="current-password" />}
+      {err && <div className="err" role="alert">{err}</div>}
+      <button className="btn btn-primary full" disabled={busy}>{busy ? '…' : forgot ? 'রিসেট লিংক পাঠান' : 'লগইন করুন'}</button>
+      {forgot
+        ? <button type="button" className="link-btn" onClick={() => go('login')}>← লগইনে ফিরে যান</button>
+        : <button type="button" className="link-btn" onClick={() => go('forgot')}>পাসওয়ার্ড ভুলে গেছেন?</button>}
+      <Link to="/" className="muted sm center-block">← ওয়েবসাইটে ফিরে যান</Link>
+    </LoginFrame>
+  )
+}
+
+function NewPassword({ onDone }) {
+  const [pw, setPw] = useState('')
+  const [pw2, setPw2] = useState('')
+  const [err, setErr] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [done, setDone] = useState(false)
+  const submit = async (e) => {
+    e.preventDefault(); setErr('')
+    if (done) return onDone()
+    if (pw.length < 8) return setErr('পাসওয়ার্ড অন্তত ৮ অক্ষরের হতে হবে।')
+    if (pw !== pw2) return setErr('দুটো পাসওয়ার্ড মেলেনি।')
+    setBusy(true)
+    try { await db.setNewPassword(pw); setDone(true) } catch (ex) { setErr(ex.message) } finally { setBusy(false) }
   }
   return (
-    <div className="login">
-      <form className="login-card" onSubmit={submit}>
-        <img src={LOGO_SRC} alt="" className="login-logo" />
-        <h1>Staff Login</h1>
-        <p className="muted">Dr. Rayhan’s Dental — clinic panel</p>
-        {DEMO && <div className="notice">Demo mode — login: <b>admin@demo.com</b> / <b>demo1234</b></div>}
-        <label>Email<input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required autoComplete="username" /></label>
-        <label>Password<input type="password" value={pw} onChange={(e) => setPw(e.target.value)} required autoComplete="current-password" /></label>
-        {err && <div className="err">{err}</div>}
-        <button className="btn btn-primary full" disabled={busy}>{busy ? '…' : 'Sign in'}</button>
-        <Link to="/" className="muted sm center-block">← Back to website</Link>
-      </form>
-    </div>
+    <LoginFrame title="নতুন পাসওয়ার্ড" sub="ক্লিনিক প্যানেলের জন্য নতুন পাসওয়ার্ড দিন।" onSubmit={submit}>
+      {done ? (
+        <div className="notice ok-notice">পাসওয়ার্ড বদলানো হয়েছে। এখন থেকে নতুন পাসওয়ার্ড দিয়ে লগইন করবেন।</div>
+      ) : (
+        <>
+          <PasswordField label="নতুন পাসওয়ার্ড (অন্তত ৮ অক্ষর)" value={pw} onChange={setPw} autoComplete="new-password" autoFocus />
+          <PasswordField label="আবার লিখুন" value={pw2} onChange={setPw2} autoComplete="new-password" />
+        </>
+      )}
+      {err && <div className="err" role="alert">{err}</div>}
+      <button className="btn btn-primary full" disabled={busy}>{busy ? '…' : done ? 'প্যানেলে যান' : 'পাসওয়ার্ড সেভ করুন'}</button>
+    </LoginFrame>
   )
 }
 
