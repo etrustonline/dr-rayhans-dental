@@ -116,11 +116,12 @@
   --color-warnl: var(--warn-l);
   --color-bad: var(--bad);
   --color-badl: var(--bad-l);
-  --font-bn: 'Noto Serif Bengali', 'Poppins', serif;
+  --font-bn: 'Poppins', 'Noto Serif Bengali', serif;
   --font-en: 'Poppins', system-ui, sans-serif;
 }
 
-/* Bangla in Noto Serif Bengali, English in Poppins */
+/* Poppins first: English letters, digits and punctuation come from Poppins, and every
+   Bangla character falls through to Noto Serif Bengali (Poppins has no Bangla glyphs). */
 html,
 body {
   background: var(--bg);
@@ -129,8 +130,9 @@ body {
 }
 :root,
 html:lang(bn) body {
-  font-family: 'Noto Serif Bengali', 'Poppins', serif;
+  font-family: 'Poppins', 'Noto Serif Bengali', serif;
 }
+input, select, textarea, button { font-family: inherit; }
 html:lang(en) body {
   font-family: 'Poppins', system-ui, sans-serif;
 }
@@ -423,4 +425,21 @@ html:lang(en) body {
     .meds-row { flex-wrap: wrap; }
     .meds-actions { width: 100%; justify-content: flex-start; padding-left: 52px; }
   }
+}
+
+/* Admin: reserve slots */
+@layer components {
+  .appt-head { display: flex; flex-wrap: wrap; gap: .8rem; align-items: center; justify-content: space-between; margin-bottom: .6rem; }
+  .appt-head .admin-h1 { margin: 0; }
+  .appt-res { margin-left: .5rem; vertical-align: middle; }
+  .reserve-top { display: flex; flex-wrap: wrap; gap: .8rem; align-items: flex-end; margin: .6rem 0 .8rem; }
+  .reserve-top label { display: flex; flex-direction: column; gap: .3rem; font-size: .86rem; color: var(--ink-2); }
+  .reserve-top input { min-height: 44px; }
+  .reserve-group { margin-bottom: .8rem; }
+  .reserve-slots { display: flex; flex-wrap: wrap; gap: .45rem; }
+  .reserve-slot { min-width: 78px; min-height: 44px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); color: var(--ink); font-weight: 600; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 4px 8px; }
+  .reserve-slot.on { background: var(--blue); border-color: var(--blue); color: #fff; }
+  .reserve-slot:disabled { opacity: .45; cursor: not-allowed; }
+  .reserve-slot small { font-size: 10.5px; font-weight: 500; }
+  .reserve-form { margin-top: .6rem; }
 }

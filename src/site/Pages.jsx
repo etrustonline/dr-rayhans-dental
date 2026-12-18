@@ -121,7 +121,7 @@ export function ServiceDetailPage() {
           <aside className="flex min-w-0 flex-[1_1_300px] flex-col gap-4 lg:sticky lg:top-24">
             <div className="flex flex-col gap-3 rounded-3xl bg-navy p-6 text-white">
               <h2 className="m-0 text-[22px]">{lang === 'bn' ? 'সিরিয়াল নিন' : 'Book a visit'}</h2>
-              <p className="m-0 text-[15px] text-navyink">{lang === 'bn' ? 'খালি সময় বেছে নিন, এসএমএসে কনফার্মেশন পাবেন। খরচ ও সিটিং সংখ্যা পরীক্ষার পর জানানো হবে।' : 'Pick a free time; confirmation by SMS. Cost and number of visits are given after the exam.'}</p>
+              <p className="m-0 text-[15px] text-navyink">{lang === 'bn' ? 'খালি সময় বেছে নিন, বুকিং হলেই স্ক্রিনে সিরিয়াল কোড পাবেন। খরচ ও সিটিং সংখ্যা পরীক্ষার পর জানানো হবে।' : 'Pick a free time; your booking code appears on screen at once. Cost and number of visits are given after the exam.'}</p>
               <Link to="/book" className="s-btn bg-white !text-navy">{lang === 'bn' ? 'অনলাইনে সিরিয়াল' : 'Book online'}</Link>
             </div>
             <div className="s-card flex items-center gap-3.5 p-5">

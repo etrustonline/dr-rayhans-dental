@@ -1,22 +1,38 @@
-// Runs before every build (npm run build). Downloads the site photos (and the hero video) from
-// photo-sources.json into public/img so the site serves its own copies.
-// If a download fails, the photo falls back to its original URL.
+// Runs before every build (npm run build). Downloads the site photos (and the hero video)
+// from photo-sources.json into public/img so the site serves its own copies.
+// Photos are re-encoded as WebP, at most 1600 px wide, which cuts their size by roughly 80-90%.
+// If a download or the conversion fails, the photo falls back to its original URL or file.
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 
-const sources = JSON.parse(await readFile(new URL('../src/lib/photo-sources.json', import.meta.url), 'utf8'))
-const outDir = new URL('../public/img/', import.meta.url)
+const sourcesPath = process.env.IMG_SOURCES || new URL('../src/lib/photo-sources.json', import.meta.url)
+const mapPath = process.env.IMG_MAP || new URL('../src/lib/photo-map.json', import.meta.url)
+const outDir = process.env.IMG_OUT ? new URL(`file://${process.env.IMG_OUT}/`) : new URL('../public/img/', import.meta.url)
+
+const sources = JSON.parse(await readFile(sourcesPath, 'utf8'))
 await mkdir(outDir, { recursive: true })
 const ext = { 'image/jpeg': 'jpg', 'image/jpg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'image/avif': 'avif', 'video/mp4': 'mp4' }
 
+let sharp = null
+try { sharp = (await import('sharp')).default } catch { console.warn('photos: sharp not available, keeping original formats') }
+
 const map = {}
-let ok = 0
+let ok = 0, saved = 0
 for (const [key, url] of Object.entries(sources)) {
   try {
-    const res = await fetch(url, { signal: AbortSignal.timeout(25000) })
+    const res = await fetch(url, { signal: AbortSignal.timeout(30000) })
     const type = (res.headers.get('content-type') || '').split(';')[0].trim()
     if (!res.ok || !ext[type]) throw new Error(`${res.status} ${type}`)
-    const file = `${key}.${ext[type]}`
-    await writeFile(new URL(file, outDir), Buffer.from(await res.arrayBuffer()))
+    const buf = Buffer.from(await res.arrayBuffer())
+    let file = `${key}.${ext[type]}`
+    let out = buf
+    if (sharp && type.startsWith('image/')) {
+      try {
+        out = await sharp(buf).rotate().resize({ width: 1600, withoutEnlargement: true }).webp({ quality: 78 }).toBuffer()
+        file = `${key}.webp`
+        saved += buf.length - out.length
+      } catch (e) { out = buf; console.warn(`photo ${key}: kept original (${e.message})`) }
+    }
+    await writeFile(new URL(file, outDir), out)
     map[key] = `/img/${file}`
     ok++
   } catch (e) {
@@ -24,5 +40,5 @@ for (const [key, url] of Object.entries(sources)) {
     console.warn(`photo ${key}: kept remote URL (${e.message})`)
   }
 }
-await writeFile(new URL('../src/lib/photo-map.json', import.meta.url), JSON.stringify(map, null, 2) + '\n')
-console.log(`photos: ${ok}/${Object.keys(sources).length} saved to public/img`)
+await writeFile(mapPath, JSON.stringify(map, null, 2) + '\n')
+console.log(`photos: ${ok}/${Object.keys(sources).length} saved to public/img, ${(saved / 1048576).toFixed(1)} MB smaller as WebP`)

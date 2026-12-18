@@ -299,14 +299,14 @@ export const DOCTOR_EXTRA = {
 
 export const HOME_FAQ = {
   bn: [
-    ['প্রথমবার আসতে কী আনতে হবে?', 'আগের প্রেসক্রিপশন, এক্স-রে বা রিপোর্ট থাকলে সাথে আনবেন। অনলাইনে সিরিয়াল নিলে আপনার পেশেন্ট আইডি এসএমএসে পাবেন।'],
+    ['প্রথমবার আসতে কী আনতে হবে?', 'আগের প্রেসক্রিপশন, এক্স-রে বা রিপোর্ট থাকলে সাথে আনবেন। অনলাইনে সিরিয়াল নিলে বুকিং কোড স্ক্রিনেই পাবেন; প্রথম ভিজিটে কাউন্টার থেকে পেশেন্ট আইডি দেওয়া হবে।'],
     ['অনলাইনে সিরিয়াল নিলে কি সময়মতো দেখানো যায়?', 'হ্যাঁ, প্রতিটি স্লটে একজন রোগীই বুক করতে পারেন। নির্ধারিত সময়ের ১০ মিনিট আগে আসার অনুরোধ রইল।'],
     ['শিশুকে প্রথম কবে ডেন্টিস্ট দেখাব?', 'প্রথম দাঁত ওঠার পর বা এক বছর বয়সের মধ্যে প্রথম চেকআপ করানো ভালো।'],
     ['প্রেসক্রিপশন হারিয়ে গেলে কী করব?', '“আমার প্রেসক্রিপশন” পেজে পেশেন্ট আইডি ও মোবাইল নম্বর দিয়ে সব প্রেসক্রিপশন আবার দেখতে ও ডাউনলোড করতে পারবেন।'],
     ['পরের বার এসে কী দেখাব?', 'আপনার QR কার্ড বা পেশেন্ট আইডি — আইডি সবসময় একই থাকে, স্ক্যান করলেই আগের সব তথ্য পাওয়া যায়।'],
   ],
   en: [
-    ['What should I bring on my first visit?', 'Any old prescriptions, X-rays or reports. If you book online, your patient ID arrives by SMS.'],
+    ['What should I bring on my first visit?', 'Any old prescriptions, X-rays or reports. If you book online, your booking code appears on screen; your patient ID is given at your first visit.'],
     ['Will I be seen on time if I book online?', 'Yes — each slot can be booked by one patient only. Please arrive 10 minutes early.'],
     ['When should my child first see a dentist?', 'After the first tooth appears, or by the first birthday.'],
     ['I lost my prescription. What now?', 'Open “My prescriptions” and enter your patient ID and phone number to view and download them again.'],

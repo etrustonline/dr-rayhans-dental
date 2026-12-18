@@ -24,6 +24,8 @@ function authMessage(error) {
   return msg
 }
 
+export const RESERVED_NAME = 'ডাক্তারের জন্য সংরক্ষিত'
+
 const mergeSettings = (s) => ({ ...DEFAULT_SETTINGS, ...(s || {}) })
 const last10 = (p) => String(p || '').replace(/\D/g, '').slice(-10)
 
@@ -64,6 +66,18 @@ const remote = {
     if (from) q = q.gte('appt_date', from)
     if (to) q = q.lte('appt_date', to)
     return check(await q)
+  },
+  // Staff reserve slots ahead (phone bookings, or simply keep a time free of online bookings).
+  async reserveSlots(date, times, { name = '', phone = '', note = '' } = {}) {
+    const done = [], taken = []
+    for (const t of times) {
+      const { data, error } = await supabase.from('appointments').insert({
+        name: name.trim() || RESERVED_NAME, phone: phone ? normalizePhone(phone) : '—', appt_date: date, appt_time: t,
+        status: 'confirmed', note: note.trim() || (name.trim() ? 'ফোনে বুকিং' : 'reserved'),
+      }).select().single()
+      if (error) { if (error.code === '23505') taken.push(t); else throw new Error(error.message) } else done.push(data)
+    }
+    return { done, taken }
   },
   async updateAppointment(id, patch) {
     return check(await supabase.from('appointments').update(patch).eq('id', id).select().single())
@@ -264,6 +278,15 @@ const local = {
   async saveSettings(s) { load().settings = s; save(); return wait(s) },
   async getBookedSlots(date) {
     return wait(load().appointments.filter((a) => a.appt_date === date && a.status !== 'cancelled').map((a) => a.appt_time))
+  },
+  async reserveSlots(date, times, { name = '', phone = '', note = '' } = {}) {
+    const d = load(); const done = [], taken = []
+    for (const t of times) {
+      if (d.appointments.some((x) => x.appt_date === date && x.appt_time === t && x.status !== 'cancelled')) { taken.push(t); continue }
+      const row = { id: uid(), code: nextCode('appt', 'AP'), patient_id: null, name: name.trim() || RESERVED_NAME, phone: phone ? normalizePhone(phone) : '—', email: '', appt_date: date, appt_time: t, service: '', note: note.trim() || (name.trim() ? 'ফোনে বুকিং' : 'reserved'), status: 'confirmed', created_at: nowIso() }
+      d.appointments.push(row); done.push(row)
+    }
+    save(); return wait({ done, taken })
   },
   async bookAppointment(a) {
     const d = load()

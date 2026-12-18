@@ -15,6 +15,12 @@ import Medicines from './Medicines'
 
 export default function AdminApp() {
   const [user, setUser] = useState(undefined)
+  useEffect(() => {
+    // Staff pages never belong in search results.
+    const m = document.createElement('meta'); m.name = 'robots'; m.content = 'noindex, nofollow'
+    document.head.appendChild(m); document.title = "ক্লিনিক প্যানেল | Dr. Rayhan's Dental"
+    return () => m.remove()
+  }, [])
   const [recovery, setRecovery] = useState(() => db.isRecoveryLink())
   useEffect(() => { db.currentUser().then(setUser).catch(() => setUser(null)) }, [])
   useEffect(() => db.onPasswordRecovery(() => setRecovery(true)), [])

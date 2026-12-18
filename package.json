@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "node scripts/fetch-images.mjs && vite build",
+    "build": "node scripts/fetch-images.mjs && node scripts/sitemap.mjs && vite build",
     "preview": "vite preview"
   },
   "dependencies": {
@@ -22,9 +22,10 @@
     "three": "^0.187.0"
   },
   "devDependencies": {
+    "@tailwindcss/vite": "^4.3.5",
     "@vitejs/plugin-react": "^6.3.1",
-    "vite": "^8.4.4",
+    "sharp": "^0.34.5",
     "tailwindcss": "^4.3.5",
-    "@tailwindcss/vite": "^4.3.5"
+    "vite": "^8.4.4"
   }
 }
