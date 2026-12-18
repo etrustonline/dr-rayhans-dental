@@ -12,8 +12,11 @@ const DHAKA_MS = 6 * 60 * 60 * 1000
 const json = (b: unknown, status = 200) => new Response(JSON.stringify(b), { status, headers: { 'Content-Type': 'application/json' } })
 
 function secretKey(): string {
-  const keys = Deno.env.get('SUPABASE_SECRET_KEYS')
-  if (keys) return JSON.parse(keys)['default']
+  try {
+    const keys = JSON.parse(Deno.env.get('SUPABASE_SECRET_KEYS') || '{}')
+    const k = keys.default || Object.values(keys)[0]
+    if (typeof k === 'string' && k) return k
+  } catch { /* fall back below */ }
   return Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
 }
 const bn = (s: string | number) => String(s).replace(/\d/g, (d) => '০১২৩৪৫৬৭৮৯'[Number(d)])
