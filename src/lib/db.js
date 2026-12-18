@@ -24,6 +24,11 @@ function authMessage(error) {
   return msg
 }
 
+export const RESERVED_NAME = 'ডাক্তারের জন্য সংরক্ষিত'
+const queueState = (st) => (st === 'serving' ? 'serving' : st === 'completed' ? 'done' : st === 'no-show' ? 'absent' : 'waiting')
+const queueRows = (list) => list.filter((a) => a.status !== 'cancelled' && a.name !== RESERVED_NAME)
+  .sort((x, y) => (x.appt_time + x.created_at).localeCompare(y.appt_time + y.created_at)).map((a, i) => ({ serial: i + 1, a }))
+
 const mergeSettings = (s) => ({ ...DEFAULT_SETTINGS, ...(s || {}) })
 const last10 = (p) => String(p || '').replace(/\D/g, '').slice(-10)
 
@@ -52,6 +57,7 @@ const remote = {
     const { data, error } = await supabase.rpc('book_appointment', {
       p_name: a.name, p_phone: normalizePhone(a.phone), p_email: a.email || null,
       p_date: a.date, p_time: a.time, p_service: a.service || null, p_note: a.note || null,
+      p_age: Number(a.age), p_address: a.address,
     })
     if (error) {
       const m = error.message.match(/SLOT_TAKEN|INVALID_[A-Z]+|CLOSED_DAY|PAST_TIME|TOO_MANY_BOOKINGS/)
@@ -64,6 +70,18 @@ const remote = {
     if (from) q = q.gte('appt_date', from)
     if (to) q = q.lte('appt_date', to)
     return check(await q)
+  },
+  // Staff reserve slots ahead (phone bookings, or simply keep a time free of online bookings).
+  async reserveSlots(date, times, { name = '', phone = '', note = '' } = {}) {
+    const done = [], taken = []
+    for (const t of times) {
+      const { data, error } = await supabase.from('appointments').insert({
+        name: name.trim() || RESERVED_NAME, phone: phone ? normalizePhone(phone) : '—', appt_date: date, appt_time: t,
+        status: 'confirmed', note: note.trim() || (name.trim() ? 'ফোনে বুকিং' : 'reserved'),
+      }).select().single()
+      if (error) { if (error.code === '23505') taken.push(t); else throw new Error(error.message) } else done.push(data)
+    }
+    return { done, taken }
   },
   async updateAppointment(id, patch) {
     return check(await supabase.from('appointments').update(patch).eq('id', id).select().single())
@@ -138,6 +156,21 @@ const remote = {
     const { data, error } = await supabase.rpc('portal_lookup', { p_code: code.trim().toUpperCase(), p_phone: phone })
     if (error) throw new Error(error.message)
     return data
+  },
+  async todayQueue() {
+    const { data, error } = await supabase.rpc('today_queue')
+    if (error) throw new Error(error.message)
+    return data || []
+  },
+  async mySerial(phone) {
+    const { data, error } = await supabase.rpc('my_serial', { p_phone: normalizePhone(phone) })
+    if (error) { const m = error.message.match(/INVALID_PHONE/); throw new Error(m ? m[0] : error.message) }
+    return data || []
+  },
+  async callPatient(id) { check(await supabase.rpc('call_patient', { p_id: id })) },
+  async savePushSubscription(code, phone, endpoint, p256dh, auth) {
+    const { error } = await supabase.rpc('save_push_subscription', { p_code: code, p_phone: normalizePhone(phone), p_endpoint: endpoint, p_p256dh: p256dh, p_auth: auth })
+    if (error) throw new Error(error.message)
   },
   async sendSms(appointmentCode) {
     // Publishable keys go on the apikey header only (they are not JWTs).
@@ -265,14 +298,48 @@ const local = {
   async getBookedSlots(date) {
     return wait(load().appointments.filter((a) => a.appt_date === date && a.status !== 'cancelled').map((a) => a.appt_time))
   },
+  async reserveSlots(date, times, { name = '', phone = '', note = '' } = {}) {
+    const d = load(); const done = [], taken = []
+    for (const t of times) {
+      if (d.appointments.some((x) => x.appt_date === date && x.appt_time === t && x.status !== 'cancelled')) { taken.push(t); continue }
+      const row = { id: uid(), code: nextCode('appt', 'AP'), patient_id: null, name: name.trim() || RESERVED_NAME, phone: phone ? normalizePhone(phone) : '—', email: '', appt_date: date, appt_time: t, service: '', note: note.trim() || (name.trim() ? 'ফোনে বুকিং' : 'reserved'), status: 'confirmed', created_at: nowIso() }
+      d.appointments.push(row); done.push(row)
+    }
+    save(); return wait({ done, taken })
+  },
   async bookAppointment(a) {
     const d = load()
     if (d.appointments.some((x) => x.appt_date === a.date && x.appt_time === a.time && x.status !== 'cancelled')) throw new Error('SLOT_TAKEN')
     const phone = normalizePhone(a.phone)
     const pt = d.patients.find((p) => last10(p.phone) === last10(phone))
-    const row = { id: uid(), code: nextCode('appt', 'AP'), patient_id: pt?.id || null, name: a.name, phone, email: a.email || '', appt_date: a.date, appt_time: a.time, service: a.service || '', note: a.note || '', status: 'pending', created_at: nowIso() }
+    const row = { id: uid(), code: nextCode('appt', 'AP'), patient_id: pt?.id || null, name: a.name, phone, email: a.email || '', age: Number(a.age) || null, address: a.address || '', appt_date: a.date, appt_time: a.time, service: a.service || '', note: a.note || '', status: 'pending', created_at: nowIso() }
     d.appointments.push(row); save()
     return wait({ code: row.code, date: row.appt_date, time: row.appt_time, patient_code: pt?.code || null })
+  },
+  async todayQueue() {
+    const today = todayYmd()
+    return wait(queueRows(load().appointments.filter((a) => a.appt_date === today)).map(({ serial, a }) => ({
+      serial, name: a.name, phone_end: /\d{3}$/.test(a.phone) ? a.phone.slice(-3) : '', time: a.appt_time, state: queueState(a.status),
+    })))
+  },
+  async mySerial(phone) {
+    if (!/^1[3-9]\d{8}$/.test(last10(normalizePhone(phone)))) throw new Error('INVALID_PHONE')
+    const today = todayYmd(), all = load().appointments.filter((a) => a.appt_date >= today)
+    const out = []
+    for (const date of [...new Set(all.map((a) => a.appt_date))].sort()) {
+      const rows = queueRows(all.filter((a) => a.appt_date === date))
+      for (const { serial, a } of rows) {
+        if (last10(a.phone) !== last10(normalizePhone(phone)) || !['pending', 'confirmed', 'serving'].includes(a.status)) continue
+        out.push({ code: a.code, date, time: a.appt_time, serial, state: queueState(a.status),
+          ahead: rows.filter((r) => r.serial < serial && ['pending', 'confirmed', 'serving'].includes(r.a.status)).length })
+      }
+    }
+    return wait(out)
+  },
+  async callPatient(id) {
+    const d = load(); const a = d.appointments.find((x) => x.id === id)
+    d.appointments.forEach((x) => { if (x.appt_date === a.appt_date && x.status === 'serving' && x.id !== id) x.status = 'completed' })
+    a.status = 'serving'; save(); return wait(true)
   },
   async listAppointments({ from, to } = {}) {
     return wait(load().appointments

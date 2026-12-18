@@ -2,3 +2,7 @@
 # so the platform JWT check is off; the function protects itself (see index.ts).
 [functions.send-sms]
 verify_jwt = false
+
+# Called by pg_cron with a shared secret (checked inside the function), not a user JWT.
+[functions.send-reminders]
+verify_jwt = false

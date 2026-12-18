@@ -49,6 +49,9 @@ export function fmtDate(s, lang = 'en', opts = { weekday: 'short', day: 'numeric
   return d.toLocaleDateString(lang === 'bn' ? 'bn-BD' : 'en-GB', opts)
 }
 
+// Settings from the database merged over the defaults, so missing keys never break slot maths.
+export const mergeSettingsSafe = (x) => ({ ...DEFAULT_SETTINGS, ...(x || {}) })
+
 export function isClosed(dateStr, settings) {
   const d = parseYmd(dateStr)
   return settings.closedWeekdays.includes(d.getDay()) || settings.holidays.includes(dateStr)

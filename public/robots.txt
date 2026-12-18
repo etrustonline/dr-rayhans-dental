@@ -1,0 +1,5 @@
+User-agent: *
+Allow: /
+Disallow: /admin
+
+Sitemap: https://drrayhansdental.e-trust.online/sitemap.xml
