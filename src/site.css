@@ -450,3 +450,16 @@ html:lang(en) body {
 .shot-note svg { flex: none; margin-top: .2rem; }
 [data-theme='dark'] .shot-note { background: #33290f; color: #f5dc9c; border-color: #5c4a1a; }
 .field-hint { display: block; margin-top: .3rem; font-size: .8rem; color: var(--muted); font-weight: 400; }
+
+/* booking success: phone reminders */
+.remind-card { max-width: 520px; margin: 0 auto 1rem; padding: 1rem 1.1rem; border-radius: 16px; text-align: left;
+  background: #eef4ff; border: 1px solid #cfdcf7; color: var(--ink); }
+.remind-card.is-on { background: #e8f8ee; border-color: #b9e5c8; }
+.remind-head { display: flex; align-items: center; gap: .5rem; margin-bottom: .35rem; color: var(--brand, #1565d8); }
+.remind-card.is-on .remind-head { color: #1a7f45; }
+.remind-card p { margin: 0 0 .7rem; font-size: .92rem; line-height: 1.65; }
+.remind-card p:last-child { margin-bottom: 0; }
+[data-theme='dark'] .remind-card { background: #1f2a3d; border-color: #33415c; }
+[data-theme='dark'] .remind-card.is-on { background: #17301f; border-color: #2c5a3a; }
+.pending-remind { max-width: 560px; margin: 0 auto 1.2rem; text-align: center; }
+.pending-remind small { display: block; margin-bottom: .4rem; color: var(--muted); }

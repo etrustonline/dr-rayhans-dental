@@ -6,6 +6,7 @@ import { CLINIC, SERVICES } from '../lib/clinic'
 import { bookableDates, fmtDate, fmtTime, icsFile, parseYmd, phoneValid, slotsForDate } from '../lib/slots'
 import { sendBookingEmail, sendBookingSms, waLink } from '../lib/notify'
 import { downloadBlob } from '../lib/pdf'
+import { enableReminders, pushState } from '../lib/push'
 import { Spinner } from '../components/ui'
 import { Icon, Sparkle, ToothMascot } from '../components/Illustrations'
 
@@ -54,6 +55,14 @@ export default function Book() {
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState('')
   const [done, setDone] = useState(null)
+  const pending = useMemo(() => {
+    try {
+      const b = JSON.parse(localStorage.getItem('drd_last_booking') || 'null')
+      if (!b || localStorage.getItem(`drd_remind_${b.code}`)) return null
+      const ms = Date.parse(`${b.date}T${b.time}:00+06:00`)
+      return ms > Date.now() ? b : null
+    } catch { return null }
+  }, [done])
 
   useEffect(() => {
     db.getSettings().then((s) => {
@@ -95,6 +104,7 @@ export default function Book() {
         sendBookingEmail(appt).then((v) => { sent.email = v }),
         sendBookingSms(res.code).then((v) => { sent.sms = v }),
       ])
+      try { localStorage.setItem('drd_last_booking', JSON.stringify({ code: appt.code, phone: appt.phone, name: appt.name, email: appt.email, date, time })) } catch { /* private mode */ }
       setDone({ ...appt, sent })
       window.scrollTo({ top: 0, behavior: 'smooth' })
     } catch (ex) {
@@ -115,6 +125,7 @@ export default function Book() {
         </div>
       </div>
       <div className="wrap section-sm">
+        {pending && <div className="pending-remind"><small>{lang === 'bn' ? `আপনার বুকিং ${pending.code} · ${fmtDate(pending.date, lang)} · ${fmtTime(pending.time, lang)}` : `Your booking ${pending.code} · ${fmtDate(pending.date, lang)} · ${fmtTime(pending.time, lang)}`}</small><ReminderCard a={pending} /></div>}
         {!settings ? <Spinner label={t('loading')} /> : (
           <form className="book-grid" onSubmit={submit} noValidate>
             <div className="book-card">
@@ -213,6 +224,7 @@ function Success({ a, onNew, minutes, wa }) {
             ? <div className="sent"><span>✓ {t('ok_email_sent')}{a.email ? ` (${a.email})` : ''}</span></div>
             : <div className="shot-note" role="status"><Icon name="info" size={18} /> {t(a.email ? 'ok_email_failed' : 'ok_no_email')}</div>}
           {a.sent.sms && <div className="sent"><span>✓ {t('ok_sms_sent')}</span></div>}
+          <ReminderCard a={a} />
           <p className="muted">{t('ok_note')}</p>
           <div className="success-btns">
             <a className="btn btn-wa" href={waLink('+' + (wa || '8801927873271'), msg)} target="_blank" rel="noreferrer"><Icon name="wa" size={18} /> {t('ok_wa')}</a>
@@ -222,6 +234,36 @@ function Success({ a, onNew, minutes, wa }) {
           </div>
         </div>
       </div>
+    </div>
+  )
+}
+
+function ReminderCard({ a }) {
+  const { lang } = useLang()
+  const bn = lang === 'bn'
+  const [state, setState] = useState(() => { try { if (localStorage.getItem(`drd_remind_${a.code}`)) return 'on' } catch { /* ignore */ } return pushState() })
+  const [busy, setBusy] = useState(false)
+  const on = async () => {
+    setBusy(true)
+    try { await enableReminders(a.code, a.phone); setState('on'); try { localStorage.setItem(`drd_remind_${a.code}`, '1') } catch { /* ignore */ } }
+    catch (e) { setState(e.message === 'denied' ? 'denied' : e.message === 'dismissed' ? 'ok' : 'error') }
+    finally { setBusy(false) }
+  }
+  const text = {
+    ok: bn ? 'অ্যাপয়েন্টমেন্টের ১ ঘণ্টা আগে থেকে ১৫ মিনিট পরপর ৪ বার ফোনে মনে করিয়ে দেব।' : 'We will remind you on this phone 4 times: 60, 45, 30 and 15 minutes before.',
+    on: bn ? 'রিমাইন্ডার চালু হয়েছে। ৬০, ৪৫, ৩০ ও ১৫ মিনিট আগে নোটিফিকেশন আসবে।' : 'Reminders are on: 60, 45, 30 and 15 minutes before.',
+    denied: bn ? 'এই ব্রাউজারে নোটিফিকেশন বন্ধ করা আছে। ব্রাউজারের সেটিংস থেকে এই সাইটের নোটিফিকেশন চালু করে আবার চেষ্টা করুন।' : 'Notifications are blocked for this site. Allow them in your browser settings and try again.',
+    'ios-install': bn ? 'আইফোনে: নিচের শেয়ার বাটন চাপুন → "Add to Home Screen"। তারপর হোম স্ক্রিনের আইকন থেকে সাইটটা খুলে "সিরিয়াল" পেজে গেলে রিমাইন্ডার চালু করার বাটন পাবেন।' : 'On iPhone: tap Share → "Add to Home Screen", open the site from that icon and go to the booking page to turn reminders on.',
+    unsupported: bn ? 'এই ব্রাউজারে ফোন নোটিফিকেশন সাপোর্ট নেই। Chrome দিয়ে খুলে চেষ্টা করুন।' : 'This browser cannot show reminders. Try Chrome.',
+    error: bn ? 'রিমাইন্ডার চালু করা যায়নি। একটু পরে আবার চেষ্টা করুন।' : 'Could not turn reminders on. Please try again.',
+  }[state]
+  return (
+    <div className={`remind-card ${state === 'on' ? 'is-on' : ''}`}>
+      <div className="remind-head"><Icon name={state === 'on' ? 'check' : 'bell'} size={20} /> <b>{bn ? 'ফোনে রিমাইন্ডার' : 'Phone reminders'}</b></div>
+      <p>{text}{a.email && state !== 'on' ? (bn ? ' ইমেইলেও রিমাইন্ডার যাবে।' : ' Email reminders go too.') : ''}</p>
+      {(state === 'ok' || state === 'error') && (
+        <button className="btn btn-primary" onClick={on} disabled={busy}>{busy ? '…' : (bn ? 'রিমাইন্ডার চালু করুন' : 'Turn on reminders')}</button>
+      )}
     </div>
   )
 }

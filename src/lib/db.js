@@ -154,6 +154,10 @@ const remote = {
     if (error) throw new Error(error.message)
     return data
   },
+  async savePushSubscription(code, phone, endpoint, p256dh, auth) {
+    const { error } = await supabase.rpc('save_push_subscription', { p_code: code, p_phone: normalizePhone(phone), p_endpoint: endpoint, p_p256dh: p256dh, p_auth: auth })
+    if (error) throw new Error(error.message)
+  },
   async sendSms(appointmentCode) {
     // Publishable keys go on the apikey header only (they are not JWTs).
     const r = await fetch(`${CONFIG.supabaseUrl}/functions/v1/send-sms`, {
