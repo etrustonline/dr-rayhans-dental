@@ -251,8 +251,8 @@ export function ReminderCard({ a }) {
     finally { setBusy(false) }
   }
   const text = {
-    ok: bn ? 'অ্যাপয়েন্টমেন্টের ১ ঘণ্টা আগে থেকে ১৫ মিনিট পরপর ৪ বার ফোনে মনে করিয়ে দেব।' : 'We will remind you on this phone 4 times: 60, 45, 30 and 15 minutes before.',
-    on: bn ? 'রিমাইন্ডার চালু হয়েছে। ৬০, ৪৫, ৩০ ও ১৫ মিনিট আগে নোটিফিকেশন আসবে।' : 'Reminders are on: 60, 45, 30 and 15 minutes before.',
+    ok: bn ? 'অ্যাপয়েন্টমেন্টের ১ ঘণ্টা আগে থেকে ১৫ মিনিট পরপর মোট ৫ বার ফোনে মনে করিয়ে দেব: ৬০, ৪৫, ৩০, ১৫ মিনিট আগে এবং ঠিক সময়ে।' : 'We will remind you on this phone 5 times: 60, 45, 30 and 15 minutes before, and at your appointment time.',
+    on: bn ? 'রিমাইন্ডার চালু হয়েছে। ৬০, ৪৫, ৩০, ১৫ মিনিট আগে এবং ঠিক সময়ে নোটিফিকেশন আসবে।' : 'Reminders are on: 60, 45, 30 and 15 minutes before, and at your appointment time.',
     denied: bn ? 'এই ব্রাউজারে নোটিফিকেশন বন্ধ করা আছে। ব্রাউজারের সেটিংস থেকে এই সাইটের নোটিফিকেশন চালু করে আবার চেষ্টা করুন।' : 'Notifications are blocked for this site. Allow them in your browser settings and try again.',
     'ios-install': bn ? 'আইফোনে: নিচের শেয়ার বাটন চাপুন → "Add to Home Screen"। তারপর হোম স্ক্রিনের আইকন থেকে সাইটটা খুলে "সিরিয়াল" পেজে গেলে রিমাইন্ডার চালু করার বাটন পাবেন।' : 'On iPhone: tap Share → "Add to Home Screen", open the site from that icon and go to the booking page to turn reminders on.',
     unsupported: bn ? 'এই ব্রাউজারে ফোন নোটিফিকেশন সাপোর্ট নেই। Chrome দিয়ে খুলে চেষ্টা করুন।' : 'This browser cannot show reminders. Try Chrome.',

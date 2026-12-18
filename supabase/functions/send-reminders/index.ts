@@ -1,4 +1,4 @@
-// Appointment reminders: 60, 45, 30 and 15 minutes before each booking.
+// Appointment reminders: 60, 45, 30 and 15 minutes before each booking, and one more at the start time.
 // Called every minute by pg_cron. Sends a phone (web push) notification to every browser that
 // turned reminders on for the booking. Reminders are phone notifications only: email is used
 // just once, for the booking confirmation (sent from the booking page).
@@ -7,7 +7,8 @@
 import { createClient } from 'npm:@supabase/supabase-js@2'
 import webpush from 'npm:web-push@3.6.7'
 
-const OFFSETS = [60, 45, 30, 15]
+// Minutes before the start. 0 = "it's your time now", sent in the first 5 minutes after the start.
+const OFFSETS = [60, 45, 30, 15, 0]
 const DHAKA_MS = 6 * 60 * 60 * 1000
 const json = (b: unknown, status = 200) => new Response(JSON.stringify(b), { status, headers: { 'Content-Type': 'application/json' } })
 
@@ -48,13 +49,16 @@ Deno.serve(async (req) => {
 
   for (const a of appts || []) {
     const left = (startsAt(a.appt_date, a.appt_time) - now) / 60000
-    if (left <= 0 || left > 60) continue
-    // The one reminder whose window we are in (e.g. 44 minutes left -> the 45-minute reminder).
-    const m = OFFSETS.find((o) => left <= o && left > o - 15)
-    if (!m) continue
+    if (left <= -5 || left > 60) continue
+    // The one reminder whose window we are in (e.g. 44 minutes left -> the 45-minute reminder;
+    // from the start time to 5 minutes after -> the "now" reminder).
+    const m = OFFSETS.find((o) => left <= o && left > (o === 0 ? -5 : o - 15))
+    if (m === undefined) continue
     const mins = Math.max(1, Math.round(left))
-    const title = `${mins} মিনিট পর আপনার অ্যাপয়েন্টমেন্ট`
-    const body = `${a.name}, ${bnTime(a.appt_time)} · সিরিয়াল ${a.code} · Dr. Rayhan's Dental, মতিঝিল। ১০ মিনিট আগে আসুন।`
+    const title = m === 0 ? 'এখন আপনার অ্যাপয়েন্টমেন্টের সময়' : `${mins} মিনিট পর আপনার অ্যাপয়েন্টমেন্ট`
+    const body = m === 0
+      ? `${a.name}, ${bnTime(a.appt_time)} · সিরিয়াল ${a.code} · চেম্বারে চলে আসুন। আপনার সিরিয়াল কত দূর, "আজকের সিরিয়াল" পেজে দেখুন।`
+      : `${a.name}, ${bnTime(a.appt_time)} · সিরিয়াল ${a.code} · Dr. Rayhan's Dental, মতিঝিল। ১০ মিনিট আগে আসুন।`
 
     if (!a.push_subscriptions?.length) continue
     {
