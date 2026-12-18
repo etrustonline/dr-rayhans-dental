@@ -11,6 +11,7 @@ import Appointments from './Appointments'
 import { PatientDetail, Patients } from './Patients'
 import { RxEditor, RxList, RxView } from './Rx'
 import StoriesAdmin from './StoriesAdmin'
+import Medicines from './Medicines'
 
 export default function AdminApp() {
   const [user, setUser] = useState(undefined)
@@ -133,6 +134,7 @@ function Shell({ user, onOut }) {
     ['patients', 'user', 'Patients'],
     ['scan', 'qr', 'QR Scan'],
     ['rx', 'rx', 'Prescriptions'],
+    ['medicines', 'pill', 'ওষুধের তালিকা'],
     ['stories', 'image', 'Before / After'],
     ['settings', 'gear', 'Settings'],
   ]
@@ -143,7 +145,7 @@ function Shell({ user, onOut }) {
         <nav>
           {links.map(([to, ic, label]) => (
             <NavLink key={to} to={`/admin/${to}`} end={to === ''} onClick={() => setOpen(false)}>
-              {ic === 'qr' ? <SIcon name="search" size={18} /> : <Icon name={ic} size={18} />} {label}
+              {ic === 'qr' ? <SIcon name="search" size={18} /> : ic === 'pill' ? <SIcon name="drop" size={18} /> : <Icon name={ic} size={18} />} {label}
             </NavLink>
           ))}
         </nav>
@@ -172,6 +174,7 @@ function Shell({ user, onOut }) {
             <Route path="rx/:id" element={<RxView />} />
             <Route path="rx/:id/edit" element={<RxEditor />} />
             <Route path="stories" element={<StoriesAdmin />} />
+            <Route path="medicines" element={<Medicines />} />
             <Route path="settings" element={<Settings />} />
             <Route path="*" element={<Navigate to="/admin" replace />} />
           </Routes>
@@ -252,6 +255,10 @@ function Settings() {
   const save = async () => { await db.saveSettings(s); setMsg('Settings saved') }
   return (
     <div>
+      <div className="panel meds-link-panel">
+        <div><b>ওষুধের তালিকা</b><p className="muted sm">প্রেসক্রিপশনের ওষুধ যোগ, এডিট, পছন্দের ★ আর ডিফল্ট ডোজ।</p></div>
+        <Link to="/admin/medicines" className="btn btn-outline btn-sm">খুলুন →</Link>
+      </div>
       <h1 className="admin-h1">Booking settings</h1>
       <div className="panel form-grid">
         <label>Slot length (minutes)

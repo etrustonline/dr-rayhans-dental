@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { Link } from 'react-router-dom'
 import Avro from '../../vendor/avro-phonetic'
-import { ADVICE_PRESETS, DURATION_OPTIONS, MED_LIST_VERIFIED, TIMING_OPTIONS, medLabel, searchMeds } from '../../lib/medicines'
+import { ADVICE_PRESETS, DURATION_OPTIONS, TIMING_OPTIONS, medLabel } from '../../lib/medicines'
+import { FALLBACK, getCache, loadMedicines, onMedicines, searchList, setCache } from '../../lib/medStore'
 import { db } from '../../lib/db'
 
 const BN = '০১২৩৪৫৬৭৮৯'
@@ -18,45 +20,48 @@ export const joinAdvice = (bn, en) => (en.trim() ? `${bn}${EN_MARK}${en}` : bn)
 /* Search the medicine list and add with one click */
 export function MedicineSearch({ onAdd }) {
   const [q, setQ] = useState('')
-  const [custom, setCustom] = useState([])
-  const [settings, setSettings] = useState(null)
+  const [list, setList] = useState(() => getCache() || FALLBACK)
   const [active, setActive] = useState(0)
+  const [state, setState] = useState(getCache() ? 'ready' : 'loading')
   useEffect(() => {
-    db.getSettings().then((s) => { setSettings(s); setCustom(s.custom_medicines || []) }).catch(() => {})
+    const off = onMedicines((rows) => rows && setList(rows))
+    loadMedicines().then((rows) => { setList(rows); setState('ready') }).catch(() => setState('offline'))
+    return off
   }, [])
-  const res = useMemo(() => searchMeds(q, custom), [q, custom])
-  const add = (m) => { onAdd(medLabel(m)); setQ(''); setActive(0) }
+  const res = useMemo(() => searchList(list, q), [list, q])
+  const add = (m) => { onAdd(medLabel(m), { dose: m.dose || '', timing: m.timing || '', duration: m.duration || '' }); setQ(''); setActive(0) }
   const saveCustom = async () => {
     const name = q.trim()
     if (!name) return
-    const m = { form: '', generic: name, strength: '', brand: '', company: '', group: 'custom' }
-    const list = [m, ...custom.filter((c) => c.generic !== name)]
-    setCustom(list)
-    onAdd(name); setQ('')
-    if (settings) { try { await db.saveSettings({ ...settings, custom_medicines: list }) } catch { /* kept for this session */ } }
+    onAdd(name, {}); setQ('')
+    try { const row = await db.saveMedicine({ brand: name, source: 'custom' }); setCache([row, ...(getCache() || [])]) } catch { /* kept on this prescription only */ }
   }
   const key = (e) => {
     if (e.key === 'ArrowDown') { e.preventDefault(); setActive((a) => Math.min(a + 1, res.length - 1)) }
     if (e.key === 'ArrowUp') { e.preventDefault(); setActive((a) => Math.max(a - 1, 0)) }
-    if (e.key === 'Enter') { e.preventDefault(); if (res[active]) add(res[active]); else saveCustom() }
+    if (e.key === 'Enter') { e.preventDefault(); if (res[active]) add(res[active]); else if (q.trim().length > 1) saveCustom() }
+    if (e.key === 'Escape') setQ('')
   }
   return (
     <div className="rxt-search">
       <input value={q} onChange={(e) => { setQ(e.target.value); setActive(0) }} onKeyDown={key} role="combobox" aria-expanded={res.length > 0}
-        aria-controls="rxt-results" aria-label="ওষুধ খুঁজুন" placeholder="ওষুধ খুঁজুন — ব্র্যান্ড বা জেনেরিক (napa, amoxi, seclo…)" />
-      {q.trim().length >= 2 && (
+        aria-controls="rxt-results" placeholder="ওষুধ খুঁজুন — ব্র্যান্ড, জেনেরিক বা কোম্পানি (napa, amoxi, square…)" />
+      {q.trim().length > 1 && (
         <div id="rxt-results" role="listbox" className="rxt-results">
           {res.map((m, i) => (
-            <button key={medLabel(m) + i} type="button" role="option" aria-selected={i === active} className={i === active ? 'on' : ''} onMouseEnter={() => setActive(i)} onClick={() => add(m)}>
-              <span><b>{m.brand ? `${m.form} ${m.brand} ${m.strength}` : `${m.form} ${m.generic} ${m.strength}`}</b>
-                <small>{[m.brand && m.generic, m.company, m.group === 'custom' && 'আপনার যোগ করা'].filter(Boolean).join(' · ')}</small></span>
+            <button key={(m.id || medLabel(m)) + i} type="button" role="option" aria-selected={i === active} className={i === active ? 'on' : ''} onMouseEnter={() => setActive(i)} onClick={() => add(m)}>
+              <span><b>{m.favorite ? '★ ' : ''}{m.form} {m.brand || m.generic} {m.strength}</b>
+              <small>{[m.brand ? m.generic : '', m.company, m.dose ? `ডোজ ${m.dose}` : ''].filter(Boolean).join(' · ')}</small></span>
               <em>+ যোগ</em>
             </button>
           ))}
           <button type="button" className="rxt-new" onClick={saveCustom}>+ “{q.trim()}” নতুন ওষুধ হিসেবে যোগ ও সেভ করুন</button>
         </div>
       )}
-      {!MED_LIST_VERIFIED && <p className="rxt-note">ওষুধের তালিকা প্রাথমিক — ব্র্যান্ড ও শক্তি মিলিয়ে নিন। নতুন ওষুধ যোগ করলে তালিকায় সেভ থাকে।</p>}
+      <p className="rxt-note">
+        {state === 'loading' ? 'ওষুধের তালিকা লোড হচ্ছে…' : state === 'offline' ? 'পুরো তালিকা লোড হয়নি — ছোট তালিকা থেকে খুঁজছে।' : `${toBn(list.filter((m) => !m.hidden).length)}টি ওষুধ থেকে খুঁজছে · `}
+        {state === 'ready' && <Link to="/admin/medicines" className="rxt-manage">তালিকা সাজান</Link>}
+      </p>
     </div>
   )
 }
@@ -68,6 +73,7 @@ function parseDose(d) {
   if (parts.length === 3 && parts.every((p) => CYCLE.includes(p))) return parts
   return null
 }
+
 export function DoseControl({ value, onChange }) {
   const parts = parseDose(value) || ['0', '0', '0']
   const custom = value && !parseDose(value)

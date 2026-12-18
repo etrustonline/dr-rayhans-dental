@@ -302,7 +302,8 @@ html:lang(en) body {
   .rxt-results small { color: var(--ink-2); font-size: 12.5px; }
   .rxt-results em { font-style: normal; color: var(--link); font-weight: 600; font-size: 14px; white-space: nowrap; }
   .rxt-results .rxt-new { color: var(--link); font-weight: 600; justify-content: flex-start; }
-  .rxt-note { margin: 6px 0 0; font-size: 12.5px; color: var(--warn); }
+  .rxt-note { margin: 6px 0 0; font-size: 12.5px; color: var(--ink-2); }
+  .rxt-manage { color: var(--link); font-weight: 600; }
   .rxt-med { flex-wrap: wrap; row-gap: 8px; }
   .rxt-dose { display: inline-flex; align-items: center; gap: 4px; flex-wrap: wrap; }
   .rxt-dose-part { display: inline-flex; align-items: center; gap: 4px; }
@@ -381,4 +382,45 @@ html:lang(en) body {
     color: var(--link); font-weight: 600; font-size: .95rem; cursor: pointer; text-align: center; }
   .link-btn:hover { text-decoration: underline; }
   .ok-notice { background: var(--ok-l); color: var(--ink); border-radius: 14px; padding: .9rem 1rem; margin-bottom: .8rem; line-height: 1.6; }
+}
+
+/* Admin: medicine list */
+@layer components {
+  .meds-head { display: flex; flex-wrap: wrap; gap: 1rem; justify-content: space-between; align-items: flex-start; margin-bottom: 1rem; }
+  .meds-head .admin-h1 { margin-bottom: .2rem; }
+  .meds-head p { max-width: 640px; margin: 0; }
+  .meds-filters { display: flex; flex-wrap: wrap; gap: .6rem; margin-bottom: .8rem; }
+  .meds-filters input { flex: 1 1 320px; min-height: 46px; }
+  .meds-filters select { flex: 0 1 240px; min-height: 46px; }
+  .meds-tabs { display: flex; flex-wrap: wrap; gap: .5rem; margin-bottom: .6rem; }
+  .meds-tabs .pill-btn { min-height: 40px; background: var(--card); color: var(--ink-2); border-color: var(--line); }
+  .meds-tabs .pill-btn.on { background: var(--navy); color: #fff; border-color: var(--navy); }
+  [data-theme=dark] .meds-tabs .pill-btn.on { background: var(--blue); border-color: var(--blue); }
+  .meds-count { opacity: .75; font-size: .8em; margin-left: .2rem; }
+  .meds-list { border: 1px solid var(--line); border-radius: 16px; overflow: hidden; }
+  .meds-row { display: flex; align-items: center; gap: .75rem; padding: .6rem .8rem; border-bottom: 1px solid var(--line); background: var(--card); }
+  .meds-row:last-child { border-bottom: 0; }
+  .meds-row.is-hidden { opacity: .55; }
+  .meds-star { width: 40px; height: 40px; flex: 0 0 40px; border: 1px solid var(--line); border-radius: 12px; background: var(--bg2); color: var(--ink-2); font-size: 20px; cursor: pointer; }
+  .meds-star.on { color: #d99a00; border-color: #f1d27a; background: #fff8e1; }
+  [data-theme=dark] .meds-star.on { background: #2d2519; border-color: #6b5520; }
+  .meds-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+  .meds-main b { font-family: 'Poppins', sans-serif; font-size: 15px; color: var(--ink); }
+  .meds-main small { color: var(--ink-2); font-size: 13px; }
+  .meds-dose { font-size: 12.5px; color: var(--ok); }
+  .meds-actions { display: flex; gap: .3rem; align-items: center; flex-wrap: wrap; justify-content: flex-end; }
+  .meds-actions .icon-btn { background: var(--card); color: var(--ink-2); border: 1px solid var(--line); }
+  .meds-more { margin-top: .8rem; }
+  .meds-src { margin-top: .8rem; }
+  .meds-form .meds-defaults { margin-bottom: .8rem; }
+  .meds-label { display: block; font-size: .86rem; font-weight: 500; color: var(--ink-2); margin-bottom: .4rem; }
+  .meds-bulk { width: 100%; font-family: 'Poppins', monospace; font-size: 14px; margin: .6rem 0; }
+  .meds-preview { background: var(--bg2); border-radius: 12px; padding: .7rem .9rem; margin-bottom: .8rem; font-size: 14px; }
+  .meds-preview ul { margin: .4rem 0 0; padding-left: 1.1rem; }
+  .meds-link-panel { display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
+  .meds-link-panel p { margin: .2rem 0 0; }
+  @media (max-width: 640px) {
+    .meds-row { flex-wrap: wrap; }
+    .meds-actions { width: 100%; justify-content: flex-start; padding-left: 52px; }
+  }
 }

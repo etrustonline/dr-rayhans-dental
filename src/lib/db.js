@@ -148,6 +148,28 @@ const remote = {
     })
     if (!r.ok) throw new Error(`SMS failed (${r.status})`)
   },
+  // ---- medicine list (staff only)
+  async listMedicines() {
+    const all = []
+    for (let from = 0; ; from += 1000) {
+      const rows = check(await supabase.from('medicines').select('*').order('brand').order('generic').range(from, from + 999))
+      all.push(...rows)
+      if (rows.length < 1000) break
+    }
+    return all
+  },
+  async saveMedicine(m) {
+    const row = { form: m.form || '', brand: m.brand || '', generic: m.generic || '', strength: m.strength || '', company: m.company || '',
+      favorite: !!m.favorite, hidden: !!m.hidden, dose: m.dose || '', timing: m.timing || '', duration: m.duration || '', updated_at: new Date().toISOString() }
+    if (m.id) return check(await supabase.from('medicines').update(row).eq('id', m.id).select().single())
+    return check(await supabase.from('medicines').insert({ ...row, source: m.source || 'custom' }).select().single())
+  },
+  async deleteMedicine(id) { check(await supabase.from('medicines').delete().eq('id', id)) },
+  async addMedicines(rows) {
+    const out = []
+    for (let i = 0; i < rows.length; i += 500) out.push(...check(await supabase.from('medicines').insert(rows.slice(i, i + 500)).select()))
+    return out
+  },
   // ---- auth
   async signIn(email, password) {
     const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password })
@@ -321,6 +343,19 @@ const local = {
   async signOut() { try { sessionStorage.removeItem('drd_demo_auth') } catch { /* storage blocked */ } },
   async currentUser() {
     try { return sessionStorage.getItem('drd_demo_auth') ? { email: 'admin@demo.com' } : null } catch { return null }
+  },
+  async listMedicines() { return wait([...(load().medicines || [])]) },
+  async saveMedicine(m) {
+    const d = load(); d.medicines = d.medicines || []
+    if (m.id) { d.medicines = d.medicines.map((x) => (x.id === m.id ? { ...x, ...m } : x)); save(); return wait(d.medicines.find((x) => x.id === m.id)) }
+    const row = { source: 'custom', favorite: false, hidden: false, dose: '', timing: '', duration: '', ...m, id: crypto.randomUUID() }
+    d.medicines.unshift(row); save(); return wait(row)
+  },
+  async deleteMedicine(id) { const d = load(); d.medicines = (d.medicines || []).filter((x) => x.id !== id); save() },
+  async addMedicines(rows) {
+    const d = load(); d.medicines = d.medicines || []
+    const added = rows.map((r) => ({ favorite: false, hidden: false, dose: '', timing: '', duration: '', ...r, id: crypto.randomUUID() }))
+    d.medicines.push(...added); save(); return wait(added)
   },
   resetDemo() { mem = seed(); save() },
 }

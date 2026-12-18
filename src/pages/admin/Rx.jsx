@@ -180,9 +180,10 @@ export function RxEditor() {
 
           <div className="panel">
             <div className="panel-head"><h3>℞ Medicines</h3><button className="btn btn-outline btn-sm" onClick={() => setRx({ ...rx, medicines: [...rx.medicines, { ...BLANK_MED }] })}><Icon name="plus" size={16} /> Add</button></div>
-            <MedicineSearch onAdd={(name) => {
+            <MedicineSearch onAdd={(name, def = {}) => {
               const meds = rx.medicines.filter((m) => m.name.trim())
-              setRx({ ...rx, medicines: [...meds, { ...BLANK_MED, name }] })
+              const preset = Object.fromEntries(Object.entries(def).filter(([, v]) => v))
+              setRx({ ...rx, medicines: [...meds, { ...BLANK_MED, name, ...preset }] })
             }} />
             {rx.medicines.map((m, i) => (
               <div key={i} className="med-row rxt-med">

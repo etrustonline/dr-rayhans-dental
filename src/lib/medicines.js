@@ -76,7 +76,7 @@ export const MEDICINES = [
 // "Tab. Napa 500 mg (Paracetamol)" or "Tab. Paracetamol 500 mg"
 export function medLabel(m) {
   const name = m.brand ? `${m.form} ${m.brand} ${m.strength}` : `${m.form} ${m.generic} ${m.strength}`
-  return (m.brand ? `${name} (${m.generic})` : name).replace(/\s+/g, ' ').trim()
+  return (m.brand && m.generic ? `${name} (${m.generic})` : name).replace(/\s+/g, ' ').trim()
 }
 
 export function searchMeds(q, extra = [], limit = 8) {
