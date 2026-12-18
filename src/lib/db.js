@@ -168,6 +168,39 @@ const remote = {
     return data || []
   },
   async callPatient(id) { check(await supabase.rpc('call_patient', { p_id: id })) },
+  async listBilling(patientId) {
+    const bills = check(await supabase.from('bills').select('*, installments(*)').eq('patient_id', patientId).order('created_at', { ascending: false }))
+    const payments = check(await supabase.from('payments').select('*').eq('patient_id', patientId).order('paid_at', { ascending: false }))
+    return { bills, payments }
+  },
+  async listAllBilling() {
+    const bills = check(await supabase.from('bills').select('*, installments(*), patient:patients(id,code,name,phone)').neq('status', 'cancelled').order('created_at', { ascending: false }).limit(3000))
+    const payments = check(await supabase.from('payments').select('id, bill_id, patient_id, amount, paid_at').limit(10000))
+    return { bills, payments }
+  },
+  async saveBill(bill, installments) {
+    const row = { ...bill }; delete row.installments; delete row.patient
+    let saved
+    if (row.id) saved = check(await supabase.from('bills').update(row).eq('id', row.id).select().single())
+    else { delete row.id; saved = check(await supabase.from('bills').insert(row).select().single()) }
+    check(await supabase.from('installments').delete().eq('bill_id', saved.id))
+    if (installments?.length) check(await supabase.from('installments').insert(installments.map((it, i) => ({ bill_id: saved.id, seq: i + 1, amount: it.amount, due_date: it.due_date || null, due_label: it.due_label || '' }))))
+    return saved
+  },
+  async addPayment(p) {
+    const row = { ...p }; delete row.id
+    return check(await supabase.from('payments').insert(row).select().single())
+  },
+  async deletePayment(id) { check(await supabase.from('payments').delete().eq('id', id)) },
+  async extractComplaints(blob) {
+    const { data, error } = await supabase.functions.invoke('visit-notes', { body: blob, headers: { 'Content-Type': blob.type || 'audio/webm' } })
+    if (error) {
+      let msg = error.message
+      try { const j = await error.context?.json?.(); if (j?.error) msg = j.error } catch { /* keep message */ }
+      throw new Error(msg)
+    }
+    return data
+  },
   async savePushSubscription(code, phone, endpoint, p256dh, auth) {
     const { error } = await supabase.rpc('save_push_subscription', { p_code: code, p_phone: normalizePhone(phone), p_endpoint: endpoint, p_p256dh: p256dh, p_auth: auth })
     if (error) throw new Error(error.message)
@@ -315,6 +348,35 @@ const local = {
     const row = { id: uid(), code: nextCode('appt', 'AP'), patient_id: pt?.id || null, name: a.name, phone, email: a.email || '', age: Number(a.age) || null, address: a.address || '', appt_date: a.date, appt_time: a.time, service: a.service || '', note: a.note || '', status: 'pending', created_at: nowIso() }
     d.appointments.push(row); save()
     return wait({ code: row.code, date: row.appt_date, time: row.appt_time, patient_code: pt?.code || null })
+  },
+  async listBilling(patientId) {
+    const d = load(); d.bills ||= []; d.installments ||= []; d.payments ||= []
+    const bills = d.bills.filter((b) => b.patient_id === patientId).map((b) => ({ ...b, installments: d.installments.filter((i) => i.bill_id === b.id) }))
+    return wait({ bills, payments: d.payments.filter((p) => p.patient_id === patientId).sort((a, b) => b.paid_at.localeCompare(a.paid_at)) })
+  },
+  async listAllBilling() {
+    const d = load(); d.bills ||= []; d.installments ||= []; d.payments ||= []
+    const pt = (id) => { const p = d.patients.find((x) => x.id === id); return p && { id: p.id, code: p.code, name: p.name, phone: p.phone } }
+    return wait({ bills: d.bills.filter((b) => b.status !== 'cancelled').map((b) => ({ ...b, installments: d.installments.filter((i) => i.bill_id === b.id), patient: pt(b.patient_id) })), payments: d.payments })
+  },
+  async saveBill(bill, installments) {
+    const d = load(); d.bills ||= []; d.installments ||= []; d.seq.bill ||= 5000
+    const row = { ...bill }; delete row.installments; delete row.patient
+    let saved
+    if (row.id) { const i = d.bills.findIndex((b) => b.id === row.id); d.bills[i] = saved = { ...d.bills[i], ...row } }
+    else { d.seq.bill += 1; saved = { status: 'open', discount: 0, ...row, id: uid(), code: `BL-${d.seq.bill}`, created_at: nowIso() }; d.bills.unshift(saved) }
+    d.installments = d.installments.filter((i) => i.bill_id !== saved.id).concat((installments || []).map((it, i) => ({ id: uid(), bill_id: saved.id, seq: i + 1, amount: it.amount, due_date: it.due_date || null, due_label: it.due_label || '' })))
+    save(); return wait(saved)
+  },
+  async addPayment(p) {
+    const d = load(); d.payments ||= []; d.seq.pay ||= 7000; d.seq.pay += 1
+    const r = { ...p, id: uid(), code: `MR-${d.seq.pay}`, created_at: nowIso() }
+    d.payments.unshift(r); save(); return wait(r)
+  },
+  async deletePayment(id) { const d = load(); d.payments = (d.payments || []).filter((p) => p.id !== id); save(); return wait(true) },
+  async extractComplaints() {
+    await new Promise((r) => setTimeout(r, 900))
+    return { problems: ['নিচের বাঁ দিকের মাড়ির দাঁতে ৩ দিন ধরে ব্যথা', 'ঠান্ডা পানি খেলে শিরশির করে', 'রাতে ব্যথা বাড়ে, ঘুমাতে কষ্ট হয়'], transcript: '(ডেমো) রোগী বলেছেন: তিন দিন ধরে নিচের বাঁ দিকে ব্যথা, ঠান্ডা লাগলে শিরশির করে, রাতে ব্যথা বেশি।' }
   },
   async todayQueue() {
     const today = todayYmd()

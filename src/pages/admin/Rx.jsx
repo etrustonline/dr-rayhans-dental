@@ -11,7 +11,8 @@ import PrescriptionSheet from '../../components/PrescriptionSheet'
 import { FitSheet, Spinner, Toast } from '../../components/ui'
 import { Icon } from '../../components/Illustrations'
 import { Modal, PatientForm } from './Patients'
-import { AdviceBox, Choice, DoseControl, DURATIONS, MedicineSearch, TIMINGS } from './RxTools'
+import { AdviceBox, Choice, ComplaintBox, complaintItems, DoseControl, DURATIONS, MedicineSearch, numbered, TIMINGS } from './RxTools'
+import { DueBadge } from './Billing'
 
 const BLANK_MED = { name: '', dose: '', timing: 'খাবারের পরে', duration: '', note: '' }
 
@@ -82,6 +83,7 @@ export function RxEditor() {
   const [cases, setCases] = useState([])
   const [rx, setRx] = useState(null)
   const [newCaseTitle, setNewCaseTitle] = useState('')
+  const [prev, setPrev] = useState(null)
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState('')
 
@@ -103,6 +105,13 @@ export function RxEditor() {
       }
     })().catch((e) => setErr(e.message))
   }, [id]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
+    if (!patient?.id) return
+    db.listPrescriptions({ patientId: patient.id, limit: 20 })
+      .then((rs) => setPrev(rs.filter((r) => r.id !== id).sort((a, b) => (b.visit_date || '').localeCompare(a.visit_date || '')).slice(0, 5)))
+      .catch(() => setPrev([]))
+  }, [patient?.id, id])
 
   const pick = async (p) => {
     setPatient(p); setCases(await db.listCases(p.id))
@@ -152,6 +161,7 @@ export function RxEditor() {
             <div className="pt-strip">
               <div className="pt-avatar">{patient.name[0]}</div>
               <div className="grow"><b>{patient.name}</b><div className="muted sm">{patient.code} · {patient.age ?? '—'} {patient.sex} · {patient.phone}</div></div>
+              <DueBadge patientId={patient.id} />
               {!rx.id && <button className="btn btn-ghost btn-sm" onClick={() => setPatient(null)}>Change</button>}
             </div>
             <div className="form-grid">
@@ -170,8 +180,28 @@ export function RxEditor() {
             </div>
           </div>
 
+          {prev && prev.length > 0 && (
+            <div className="panel prev-visits">
+              <div className="panel-head"><h3>আগের ভিজিট</h3><span className="muted sm">রোগী আগে কী কী সমস্যা নিয়ে এসেছিলেন</span></div>
+              {prev.map((p) => {
+                const its = complaintItems(p.cc)
+                return (
+                  <div key={p.id} className="pv-row">
+                    <div className="pv-date">{fmtDate(p.visit_date, 'bn', { day: 'numeric', month: 'short', year: 'numeric' })}<small>{p.code}</small></div>
+                    <div className="pv-body">
+                      {its.length ? <ol>{its.map((t, i) => <li key={i}>{t}</li>)}</ol> : <span className="muted">C/C লেখা নেই</span>}
+                      {(p.treatment_done || p.treatment_plan) && <small>{p.treatment_done && <>করা হয়েছে: {p.treatment_done}</>}{p.treatment_done && p.treatment_plan && ' · '}{p.treatment_plan && <>পরিকল্পনা: {p.treatment_plan}</>}</small>}
+                    </div>
+                    {its.length > 0 && <button type="button" className="btn btn-ghost btn-sm" title="এই সমস্যাগুলো আজকের C/C-তে যোগ করুন"
+                      onClick={() => setRx((r) => ({ ...r, cc: numbered([...complaintItems(r.cc), ...its.filter((t) => !complaintItems(r.cc).includes(t))]) }))}>+ যোগ</button>}
+                  </div>
+                )
+              })}
+            </div>
+          )}
+
           <div className="panel form-grid">
-            <label className="full-col">C/C — Chief complaint<textarea rows={2} {...f('cc')} /></label>
+            <div className="full-col"><ComplaintBox value={rx.cc} onChange={(cc) => setRx((r) => ({ ...r, cc }))} /></div>
             <label className="full-col">O/E — On examination<textarea rows={2} {...f('oe')} /></label>
             <label className="full-col">P/M/H — Past medical history<textarea rows={2} {...f('pmh')} /></label>
             <label className="full-col">Treatment plan<textarea rows={2} {...f('treatment_plan')} /></label>

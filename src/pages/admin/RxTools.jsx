@@ -134,3 +134,117 @@ export function AdviceBox({ value, onChange }) {
     </div>
   )
 }
+
+/* ---------- Chief complaint: numbered list, voice recording, Banglish add ---------- */
+const stripNo = (l) => l.replace(/^\s*([0-9০-৯]+)[.)।]\s*/, '').trim()
+export const complaintItems = (text = '') => text.split('\n').map(stripNo).filter(Boolean)
+export const numbered = (items) => items.map((t, i) => `${i + 1}. ${t}`).join('\n')
+const mergeItems = (a, b) => {
+  const seen = new Set(a.map((x) => x.toLowerCase()))
+  return [...a, ...b.filter((x) => { const k = x.toLowerCase(); if (seen.has(k)) return false; seen.add(k); return true })]
+}
+
+function pickMime() {
+  const opts = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg;codecs=opus']
+  return opts.find((m) => window.MediaRecorder?.isTypeSupported?.(m)) || ''
+}
+
+const MAX_SEC = 600
+export function ComplaintBox({ value, onChange }) {
+  const items = complaintItems(value)
+  const latest = useRef(value)
+  latest.current = value
+  const [mode, setMode] = useState('bn') // bn: Banglish -> Bangla, en: keep English
+  const [draft, setDraft] = useState('')
+  const [consent, setConsent] = useState(() => sessionStorage.getItem('drd_rec_consent') === '1')
+  const [rec, setRec] = useState(null) // { started }
+  const [sec, setSec] = useState(0)
+  const [state, setState] = useState('') // '', 'working', 'done', error text
+  const [heard, setHeard] = useState('')
+  const mr = useRef(null)
+  const chunks = useRef([])
+  const timer = useRef(null)
+
+  const shown = mode === 'bn' && draft ? Avro.parse(draft) : draft
+  const add = () => {
+    const t = shown.trim()
+    if (!t) return
+    onChange(numbered([...items, t])); setDraft('')
+  }
+  const remove = (i) => onChange(numbered(items.filter((_, j) => j !== i)))
+
+  const stop = () => { if (mr.current && mr.current.state !== 'inactive') mr.current.stop() }
+  useEffect(() => () => { clearInterval(timer.current); stop() }, [])
+
+  const start = async () => {
+    setState(''); setHeard('')
+    let stream
+    try { stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } }) }
+    catch { setState('মাইক্রোফোন চালু করা যায়নি। ব্রাউজারে এই সাইটকে মাইক ব্যবহারের অনুমতি দিন।'); return }
+    const mime = pickMime()
+    const r = new MediaRecorder(stream, mime ? { mimeType: mime, audioBitsPerSecond: 32000 } : undefined)
+    chunks.current = []
+    r.ondataavailable = (e) => e.data.size && chunks.current.push(e.data)
+    r.onstop = async () => {
+      clearInterval(timer.current); setRec(null)
+      stream.getTracks().forEach((t) => t.stop())
+      const blob = new Blob(chunks.current, { type: (r.mimeType || mime || 'audio/webm').split(';')[0] })
+      if (blob.size < 2000) { setState('রেকর্ডিং খুব ছোট ছিল, আবার চেষ্টা করুন।'); return }
+      setState('working')
+      try {
+        const res = await db.extractComplaints(blob)
+        const got = (res.problems || []).map((x) => String(x).trim()).filter(Boolean)
+        if (!got.length) { setState('কথা থেকে কোনো সমস্যা পাওয়া যায়নি। নিজে লিখে যোগ করুন।'); return }
+        onChange(numbered(mergeItems(complaintItems(latest.current), got)))
+        setHeard(res.transcript || ''); setState('done')
+      } catch (e) { setState(e.message === 'NOT_CONFIGURED' ? 'AI সার্ভিস এখনো সেটআপ হয়নি (Gemini চাবি বসানো বাকি)।' : `সমস্যা বের করা যায়নি: ${e.message}`) }
+    }
+    mr.current = r; r.start(1000)
+    setRec({ started: Date.now() }); setSec(0)
+    timer.current = setInterval(() => setSec((s) => { if (s + 1 >= MAX_SEC) stop(); return s + 1 }), 1000)
+  }
+
+  const mmss = `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`
+  return (
+    <div className="cc-box">
+      <div className="cc-head">
+        <span className="cc-title">C/C — রোগীর প্রধান সমস্যা</span>
+        {!rec ? (
+          <button type="button" className="btn btn-primary btn-sm cc-rec" disabled={!consent || state === 'working'} onClick={start}>
+            <span className="rec-dot" /> {state === 'working' ? 'AI সমস্যা খুঁজছে…' : 'রোগীর কথা রেকর্ড করুন'}
+          </button>
+        ) : (
+          <button type="button" className="btn btn-sm cc-stop" onClick={stop}><span className="rec-dot live" /> থামান · {toBn(mmss)}</button>
+        )}
+      </div>
+      {!consent && (
+        <label className="cc-consent"><input type="checkbox" onChange={(e) => { setConsent(e.target.checked); if (e.target.checked) sessionStorage.setItem('drd_rec_consent', '1') }} />
+          রেকর্ড করার আগে রোগীকে জানিয়ে অনুমতি নিয়েছি। (অডিও সংরক্ষণ হয় না, শুধু সমস্যার তালিকা থাকে।)</label>
+      )}
+      {state && state !== 'working' && state !== 'done' && <div className="err sm">{state}</div>}
+      {state === 'done' && <div className="cc-ok">AI রোগীর কথা থেকে সমস্যা যোগ করেছে। মিলিয়ে দেখুন, ভুল থাকলে মুছুন বা ঠিক করুন।</div>}
+
+      {items.length > 0 ? (
+        <ol className="cc-list">
+          {items.map((t, i) => (
+            <li key={i}><span className="cc-n">{toBn(i + 1)}.</span>
+              <input value={t} onChange={(e) => onChange(numbered(items.map((x, j) => (j === i ? e.target.value : x))))} />
+              <button type="button" className="icon-btn" aria-label="মুছুন" onClick={() => remove(i)}>×</button></li>
+          ))}
+        </ol>
+      ) : <p className="muted sm cc-empty">এখনো কোনো সমস্যা লেখা হয়নি। রেকর্ড করুন বা নিচে লিখুন।</p>}
+
+      <div className="cc-add">
+        <div className="cc-mode" role="group" aria-label="লেখার ভাষা">
+          <button type="button" className={mode === 'bn' ? 'on' : ''} onClick={() => setMode('bn')}>বাংলা</button>
+          <button type="button" className={mode === 'en' ? 'on' : ''} onClick={() => setMode('en')}>English</button>
+        </div>
+        <input value={draft} onChange={(e) => setDraft(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); add() } }}
+          placeholder={mode === 'bn' ? 'Banglish e likhun: nicher dat e betha 3 din dhore' : 'e.g. Pain in lower left molar for 3 days'} lang="en" />
+        <button type="button" className="btn btn-outline btn-sm" onClick={add}>+ যোগ</button>
+      </div>
+      {mode === 'bn' && draft && <div className="cc-preview">{shown}</div>}
+      {heard && <details className="cc-heard"><summary>রোগী যা বলেছেন (AI লেখা)</summary><p>{heard}</p></details>}
+    </div>
+  )
+}

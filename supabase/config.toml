@@ -6,3 +6,7 @@ verify_jwt = false
 # Called by pg_cron with a shared secret (checked inside the function), not a user JWT.
 [functions.send-reminders]
 verify_jwt = false
+
+# Staff-only: needs a logged-in user (and checks public.is_staff() inside).
+[functions.visit-notes]
+verify_jwt = true

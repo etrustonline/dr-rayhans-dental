@@ -511,3 +511,90 @@ html:lang(en) body {
 }
 .btn-call { background: #1565d8; color: #fff; border: none; display: inline-flex; align-items: center; gap: .3rem; }
 .btn-call:hover { background: #0f4fb0; }
+
+/* ---------- Rx: chief complaint box & previous visits ---------- */
+.cc-box { display: flex; flex-direction: column; gap: .6rem; }
+.cc-head { display: flex; justify-content: space-between; align-items: center; gap: .6rem; flex-wrap: wrap; }
+.cc-title { font-weight: 600; }
+.cc-rec, .cc-stop { display: inline-flex; align-items: center; gap: .45rem; }
+.cc-stop { background: #c0392b; color: #fff; border: none; }
+.rec-dot { width: 10px; height: 10px; border-radius: 50%; background: #ff5a5a; box-shadow: 0 0 0 2px rgba(255,255,255,.7); }
+.rec-dot.live { background: #fff; animation: recpulse 1s infinite; }
+@keyframes recpulse { 50% { opacity: .25; } }
+.cc-consent { display: flex; gap: .5rem; align-items: flex-start; font-size: .88rem; background: #fff6e0; border: 1px solid #f3d48a; color: #6b4a00; padding: .55rem .7rem; border-radius: 12px; font-weight: 400; }
+.cc-consent input { margin-top: .25rem; }
+.cc-ok { font-size: .88rem; background: #e8f8ee; color: #1a7f45; padding: .5rem .7rem; border-radius: 12px; }
+.cc-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: .35rem; }
+.cc-list li { display: flex; align-items: center; gap: .45rem; }
+.cc-n { width: 1.6rem; text-align: right; font-weight: 600; color: var(--muted); flex: none; }
+.cc-list input { flex: 1; min-width: 0; }
+.cc-add { display: flex; gap: .45rem; align-items: center; flex-wrap: wrap; }
+.cc-add > input { flex: 1; min-width: 200px; }
+.cc-mode, .seg { display: inline-flex; border: 1px solid var(--line, #e3e8f0); border-radius: 999px; padding: 2px; background: var(--card, #fff); }
+.cc-mode button, .seg button { border: 0; background: transparent; padding: .35rem .75rem; border-radius: 999px; cursor: pointer; font: inherit; font-size: .85rem; color: var(--muted); }
+.cc-mode button.on, .seg button.on { background: #1565d8; color: #fff; }
+.cc-preview { font-size: .92rem; color: #1565d8; padding-left: .2rem; }
+.cc-heard summary { cursor: pointer; font-size: .85rem; color: var(--muted); }
+.cc-heard p { font-size: .88rem; white-space: pre-wrap; margin: .4rem 0 0; }
+.prev-visits .pv-row { display: grid; grid-template-columns: 110px 1fr auto; gap: .8rem; padding: .7rem 0; border-top: 1px solid var(--line, #e3e8f0); align-items: start; }
+.prev-visits .pv-row:first-of-type { border-top: 0; }
+.pv-date { font-weight: 600; font-size: .9rem; display: flex; flex-direction: column; }
+.pv-date small { font-weight: 400; color: var(--muted); }
+.pv-body ol { margin: 0 0 .2rem; padding-left: 1.2rem; }
+.pv-body small { color: var(--muted); }
+
+/* ---------- Billing ---------- */
+.due-pill { display: inline-flex; align-items: center; padding: .3rem .7rem; border-radius: 999px; background: #fff3e0; color: #a35a00; font-weight: 600; font-size: .85rem; text-decoration: none; white-space: nowrap; }
+.due-pill.over { background: #fdecec; color: #b3261e; }
+.billing { margin-bottom: 1.2rem; }
+.bill-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .6rem; margin-bottom: .8rem; }
+.bill-stats > div { background: var(--bg2, #f6f8fc); border-radius: 14px; padding: .7rem .8rem; display: flex; flex-direction: column; gap: .15rem; }
+.bill-stats small { color: var(--muted); }
+.bill-stats b { font-size: 1.2rem; }
+.bill-stats b.sm { font-size: .92rem; }
+.bill-stats .ok { color: #1a7f45; } .bill-stats .bad { color: #b3261e; }
+.bill-card { border: 1px solid var(--line, #e3e8f0); border-radius: 16px; padding: .9rem 1rem; margin-top: .7rem; }
+.bill-card.cancelled { opacity: .55; }
+.bill-top { display: flex; justify-content: space-between; gap: 1rem; align-items: flex-start; }
+.bill-due { white-space: nowrap; }
+.bill-due b { color: #b3261e; font-size: 1.1rem; }
+.bill-bar { height: 8px; border-radius: 99px; background: var(--bg2, #eef1f6); overflow: hidden; margin: .6rem 0; }
+.bill-bar span { display: block; height: 100%; background: linear-gradient(90deg, #1a7f45, #34c26d); }
+.inst-list { list-style: none; padding: 0; margin: .4rem 0; display: flex; flex-direction: column; gap: .3rem; }
+.inst-list li { display: grid; grid-template-columns: 90px 90px 1fr auto; gap: .6rem; align-items: center; font-size: .9rem; padding: .35rem .5rem; border-radius: 10px; }
+.inst-list li.st-overdue { background: #fdecec; }
+.b-chip { font-size: .75rem; padding: .18rem .55rem; border-radius: 99px; white-space: nowrap; font-weight: 600; }
+.b-paid { background: #e8f8ee; color: #1a7f45; } .b-partial { background: #fff3e0; color: #a35a00; }
+.b-over { background: #b3261e; color: #fff; } .b-due { background: #eef1f6; color: #51607a; }
+.pay-hist summary { cursor: pointer; font-size: .88rem; color: var(--muted); margin: .3rem 0; }
+.pay-row { display: grid; grid-template-columns: 100px 90px 1fr auto auto; gap: .6rem; align-items: center; font-size: .88rem; padding: .25rem 0; }
+.bill-actions { display: flex; gap: .4rem; flex-wrap: wrap; margin-top: .5rem; }
+.bill-form .lbl { font-weight: 600; margin-bottom: .35rem; font-size: .92rem; }
+.bill-total { background: #eef4ff; border-radius: 12px; padding: .55rem .8rem; }
+.bill-total b { font-size: 1.15rem; }
+.sched { width: 100%; border-collapse: collapse; }
+.sched td { padding: .25rem .3rem; }
+.sched td:first-child { white-space: nowrap; font-size: .9rem; color: var(--muted); }
+.sched input { width: 100%; }
+.row-gap.end { justify-content: flex-end; margin-top: .8rem; }
+.dues-list { display: flex; flex-direction: column; gap: .5rem; margin-top: .8rem; }
+.dues-row { display: grid; grid-template-columns: 1fr auto auto; gap: 1rem; align-items: center; padding: .8rem 1rem; border-radius: 14px; background: var(--card, #fff); border: 1px solid var(--line, #e3e8f0); text-decoration: none; color: inherit; }
+.dues-row.over { border-color: #f1b5b0; }
+.dues-row > div:first-child { display: flex; flex-direction: column; }
+.dues-next { display: flex; flex-direction: column; font-size: .9rem; text-align: right; }
+.dues-next small, .dues-row small { color: var(--muted); }
+.dues-amt { display: flex; flex-direction: column; align-items: flex-end; gap: .2rem; }
+.dues-amt b { font-size: 1.15rem; color: #b3261e; }
+[data-theme='dark'] .bill-total { background: #1f2a3d; }
+[data-theme='dark'] .cc-consent { background: #33290f; color: #f5dc9c; border-color: #5c4a1a; }
+[data-theme='dark'] .cc-ok { background: #17301f; color: #9fe0b5; }
+[data-theme='dark'] .inst-list li.st-overdue { background: #3a1d1b; }
+@media (max-width: 700px) {
+  .bill-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .inst-list li { grid-template-columns: 1fr auto; }
+  .inst-list li .muted { grid-column: 1; }
+  .pay-row { grid-template-columns: 1fr auto; }
+  .prev-visits .pv-row { grid-template-columns: 1fr; }
+  .dues-row { grid-template-columns: 1fr auto; }
+  .dues-next { display: none; }
+}
