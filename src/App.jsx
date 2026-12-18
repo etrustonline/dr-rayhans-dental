@@ -9,6 +9,7 @@ import Home from './site/Home'
 import { ContactPage, DoctorsPage, KidsPage, NotFoundPage, ProblemDetailPage, ProblemsPage, ServiceDetailPage, ServicesPage } from './site/Pages'
 import Book from './pages/Book'
 import Portal from './pages/Portal'
+import Queue from './pages/Queue'
 import { StoriesList, StoryDetail } from './pages/Stories'
 
 const AdminApp = lazy(() => import('./pages/admin/AdminApp'))
@@ -50,6 +51,7 @@ export default function App() {
           <Routes>
             <Route path="/admin/*" element={<AdminApp />} />
             <Route path="/book" element={<PublicLayout><Book /></PublicLayout>} />
+            <Route path="/queue" element={<PublicLayout><Queue /></PublicLayout>} />
             <Route path="/portal" element={<PublicLayout><Portal /></PublicLayout>} />
             <Route path="/stories" element={<PublicLayout><StoriesList /></PublicLayout>} />
             <Route path="/stories/:id" element={<PublicLayout><StoryDetail /></PublicLayout>} />

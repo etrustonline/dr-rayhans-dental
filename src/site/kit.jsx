@@ -72,6 +72,7 @@ export const NAV = [
   ['/services', { bn: 'সেবা', en: 'Services' }],
   ['/problems', { bn: 'দাঁতের সমস্যা', en: 'Dental problems' }],
   ['/doctors', { bn: 'ডাক্তার', en: 'Doctors' }],
+  ['/queue', { bn: 'আজকের সিরিয়াল', en: "Today's queue" }],
   ['/kids', { bn: 'শিশুদের যত্ন', en: 'Kids' }],
   ['/stories', { bn: 'বিফোর-আফটার', en: 'Before & after' }],
   ['/contact', { bn: 'যোগাযোগ', en: 'Contact' }],
@@ -152,7 +153,7 @@ export function SiteFooter() {
             <div className="flex items-center gap-2.5"><img src={LOGO_SRC} alt="" width="40" height="40" className="h-10 w-10 rounded-[10px] bg-white p-1" /><span className="font-en text-lg font-bold text-white">Dr. Rayhan's Dental</span></div>
             <p className="m-0 max-w-[340px] text-sm">{lang === 'bn' ? 'সেবা নিন, সুস্থ থাকুন। মতিঝিলে অভিজ্ঞ ওরাল ও ডেন্টাল সার্জনদের আধুনিক দাঁতের চিকিৎসা।' : 'Get care, stay healthy. Modern dental care by experienced oral & dental surgeons in Motijheel.'}</p>
           </div>
-          {col(lang === 'bn' ? 'দ্রুত লিংক' : 'Quick links', [['/book', lang === 'bn' ? 'অনলাইন সিরিয়াল' : 'Book online'], ['/portal', lang === 'bn' ? 'আমার প্রেসক্রিপশন' : 'My prescriptions'], ['/problems', lang === 'bn' ? 'দাঁতের সমস্যা গাইড' : 'Dental problem guide'], ['/stories', lang === 'bn' ? 'বিফোর-আফটার' : 'Before & after'], ['/admin', lang === 'bn' ? 'স্টাফ লগইন' : 'Staff login']])}
+          {col(lang === 'bn' ? 'দ্রুত লিংক' : 'Quick links', [['/book', lang === 'bn' ? 'অনলাইন সিরিয়াল' : 'Book online'], ['/queue', lang === 'bn' ? 'আজকের সিরিয়াল' : "Today's queue"], ['/portal', lang === 'bn' ? 'আমার প্রেসক্রিপশন' : 'My prescriptions'], ['/problems', lang === 'bn' ? 'দাঁতের সমস্যা গাইড' : 'Dental problem guide'], ['/stories', lang === 'bn' ? 'বিফোর-আফটার' : 'Before & after'], ['/admin', lang === 'bn' ? 'স্টাফ লগইন' : 'Staff login']])}
           {col(lang === 'bn' ? 'সেবা' : 'Services', [['/services/root-canal', lang === 'bn' ? 'রুট ক্যানাল' : 'Root canal'], ['/services/implant', lang === 'bn' ? 'ডেন্টাল ইমপ্লান্ট' : 'Dental implants'], ['/services/orthodontics', lang === 'bn' ? 'অর্থোডন্টিক্স (ব্রেস)' : 'Braces'], ['/kids', lang === 'bn' ? 'শিশুদের দাঁতের চিকিৎসা' : 'Children’s dentistry']])}
           <div className="flex min-w-0 flex-[1.4_1_220px] flex-col gap-2 text-sm">
             <h3 className="m-0 mb-1 text-base text-white">{lang === 'bn' ? 'যোগাযোগ' : 'Contact'}</h3>

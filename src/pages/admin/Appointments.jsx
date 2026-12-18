@@ -7,7 +7,8 @@ import { waLink } from '../../lib/notify'
 import { Icon } from '../../components/Illustrations'
 import { Spinner, Toast } from '../../components/ui'
 
-const STATUSES = ['pending', 'confirmed', 'completed', 'no-show', 'cancelled']
+const STATUSES = ['pending', 'confirmed', 'serving', 'completed', 'no-show', 'cancelled']
+const STATUS_BN = { pending: 'নতুন', confirmed: 'কনফার্মড', serving: 'চেম্বারে (চলছে)', completed: 'হয়ে গেছে', 'no-show': 'আসেননি', cancelled: 'বাতিল' }
 
 export default function Appointments() {
   const nav = useNavigate()
@@ -29,6 +30,10 @@ export default function Appointments() {
   }, [range, day])
   useEffect(() => { load() }, [load])
 
+  const callIn = async (a) => {
+    await db.callPatient(a.id)
+    setRows((rs) => rs.map((x) => (x.id === a.id ? { ...x, status: 'serving' } : x.appt_date === a.appt_date && x.status === 'serving' ? { ...x, status: 'completed' } : x)))
+  }
   const setStatus = async (a, status) => {
     await db.updateAppointment(a.id, { status })
     setRows((rs) => rs.map((x) => (x.id === a.id ? { ...x, status } : x)))
@@ -79,7 +84,7 @@ export default function Appointments() {
                     {(a.service || a.note) && <small className="muted">{[SERVICE_LABELS[a.service] || a.service, a.note].filter(Boolean).join(' — ')}</small>}
                   </div>
                   <select className={`status s-${a.status}`} value={a.status} onChange={(e) => setStatus(a, e.target.value)}>
-                    {STATUSES.map((s) => <option key={s} value={s}>{s}</option>)}
+                    {STATUSES.map((s) => <option key={s} value={s}>{STATUS_BN[s]}</option>)}
                   </select>
                   {isReserved(a) ? (
                   <div className="appt-actions">
@@ -87,6 +92,9 @@ export default function Appointments() {
                   </div>
                   ) : (
                   <div className="appt-actions">
+                    {a.appt_date === todayYmd() && ['pending', 'confirmed'].includes(a.status) && (
+                      <button className="btn btn-call btn-sm" title="এই রোগীকে চেম্বারে ডাকুন; আগের জন 'হয়ে গেছে' হবে" onClick={() => callIn(a)}><Icon name="bell" size={15} /> ডাকুন</button>
+                    )}
                     <a className="icon-btn wa" title="WhatsApp reminder" href={waLink(a.phone, reminder(a))} target="_blank" rel="noreferrer"><Icon name="wa" size={18} /></a>
                     <button className="icon-btn" title="Open patient" onClick={() => openPatient(a, false)}><Icon name="user" size={18} /></button>
                     <button className="btn btn-primary btn-sm" onClick={() => openPatient(a, true)}><Icon name="rx" size={16} /> Rx</button>

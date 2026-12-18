@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { useLang, toBnDigits } from '../lib/i18n'
 import { db } from '../lib/db'
 import { CLINIC, SERVICES } from '../lib/clinic'
@@ -230,6 +230,7 @@ function Success({ a, onNew, minutes, wa }) {
             <a className="btn btn-wa" href={waLink('+' + (wa || '8801927873271'), msg)} target="_blank" rel="noreferrer"><Icon name="wa" size={18} /> {t('ok_wa')}</a>
             <button className="btn btn-primary" onClick={() => saveBookingImage(a, lang, minutes, svc)}><Icon name="download" size={18} /> {t('ok_save_img')}</button>
             <button className="btn btn-glass" onClick={ics}><Icon name="cal" size={18} /> {t('ok_cal')}</button>
+            <Link className="btn btn-glass" to="/queue"><Icon name="clock" size={18} /> {lang === 'bn' ? 'আজকের সিরিয়াল দেখুন' : "See today's queue"}</Link>
             <button className="btn btn-outline" onClick={onNew}>{t('ok_new')}</button>
           </div>
         </div>
@@ -238,7 +239,7 @@ function Success({ a, onNew, minutes, wa }) {
   )
 }
 
-function ReminderCard({ a }) {
+export function ReminderCard({ a }) {
   const { lang } = useLang()
   const bn = lang === 'bn'
   const [state, setState] = useState(() => { try { if (localStorage.getItem(`drd_remind_${a.code}`)) return 'on' } catch { /* ignore */ } return pushState() })

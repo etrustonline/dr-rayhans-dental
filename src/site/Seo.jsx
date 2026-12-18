@@ -14,6 +14,7 @@ const PAGES = {
   '/doctors': { bn: ['আমাদের ডাক্তার ও চেম্বার', 'ডা. মো. জাভেদ রায়হান ও ডা. ইনসানা আমিনা — পড়াশোনা, যেসব চিকিৎসা করেন ও কোথায় বসেন।'], en: ['Our dentists and chambers', 'Dr. Md. Javed Rayhan and Dr. Insana Amina — training, treatments and chamber times.'] },
   '/kids': { bn: ['শিশুদের দাঁতের যত্ন', 'শিশুর প্রথম দাঁত থেকে নিয়মিত চেকআপ — ভয় না দেখিয়ে শিশুদের দাঁতের চিকিৎসা।'], en: ["Children's dental care", 'Gentle, fear-free dental care for children from the first tooth.'] },
   '/contact': { bn: ['যোগাযোগ ও ঠিকানা', 'মতিঝিল, ঢাকা-১০০০ · ফোন +88 01927-873271 · সাক্ষাতের সময় ও ম্যাপ।'], en: ['Contact and location', 'Motijheel, Dhaka-1000 · Phone +88 01927-873271 · hours and map.'] },
+  '/queue': { bn: ['আজকের সিরিয়াল', 'আজ কার সিরিয়াল কত নম্বর, এখন কে চেম্বারে, আর আপনার আগে কতজন।'], en: ["Today's queue", 'See today\'s serial list, who is in the chamber and how many are ahead of you.'] },
   '/book': { bn: ['অনলাইনে সিরিয়াল নিন', 'তারিখ ও সময় বেছে নিন — একটি সময়ে একজন রোগী।'], en: ['Book an appointment online', 'Pick a date and time — one patient per slot.'] },
   '/portal': { bn: ['আমার প্রেসক্রিপশন', 'পেশেন্ট আইডি ও মোবাইল নম্বর দিয়ে আপনার সব প্রেসক্রিপশন দেখুন।'], en: ['My prescriptions', 'See all your prescriptions with your patient ID and mobile number.'] },
   '/stories': { bn: ['চিকিৎসার আগে ও পরে', 'ক্রাউন, স্কেলিং, ব্রেস, ইমপ্লান্ট ও দাঁত সাদা করার আগে-পরে।'], en: ['Before and after treatment', 'Before-and-after for crowns, scaling, braces, implants and whitening.'] },
