@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Swiper, SwiperSlide } from 'swiper/react'
 import { A11y, Autoplay, Keyboard, Navigation, Pagination } from 'swiper/modules'
@@ -13,12 +13,52 @@ import { HOME_FAQ, PROBLEMS, SERVICES, L } from './content'
 
 const ToothScene = lazy(() => import('../components/ToothScene'))
 
+// Realistic 3D teeth render (AI video). The still is the video's first frame, so near the
+// end the video fades out onto it and restarts underneath: the loop has no visible jump.
+// Visitors who ask for less motion, or for data saving, see the still only.
+function HeroTeeth({ lang }) {
+  const ref = useRef(null)
+  const [fade, setFade] = useState(false)
+  const [play, setPlay] = useState(false)
+  useEffect(() => {
+    const saveData = navigator.connection?.saveData
+    if (reduceMotion() || saveData) return
+    // Start loading after the page itself has loaded, so the video never slows the first view.
+    const start = () => setPlay(true)
+    if (document.readyState === 'complete') { const t = setTimeout(start, 300); return () => clearTimeout(t) }
+    window.addEventListener('load', start, { once: true })
+    return () => window.removeEventListener('load', start)
+  }, [])
+  const onTime = () => {
+    const v = ref.current
+    if (v && v.duration && v.currentTime > v.duration - 0.7 && !fade) setFade(true)
+  }
+  const onEnded = () => {
+    const v = ref.current
+    if (!v) return
+    v.currentTime = 0
+    v.play().catch(() => {})
+    requestAnimationFrame(() => setFade(false))
+  }
+  const alt = lang === 'bn' ? 'দাঁত ও মাড়ির 3D মডেল' : '3D model of teeth and gums'
+  return (
+    <div className="s-photo relative aspect-[5/4] overflow-hidden rounded-[28px] bg-[#f3f4f6]">
+      <img src={PHOTOS.teeth3d} alt={alt} className="absolute inset-0 h-full w-full object-cover object-[60%_50%]" fetchPriority="high" />
+      {play && (
+        <video ref={ref} src={PHOTOS.teeth3dVideo} poster={PHOTOS.teeth3d} muted playsInline autoPlay preload="auto" aria-hidden="true"
+          onTimeUpdate={onTime} onEnded={onEnded}
+          className={`absolute inset-0 h-full w-full object-cover object-[60%_50%] transition-opacity duration-700 ${fade ? 'opacity-0' : 'opacity-100'}`} />
+      )}
+    </div>
+  )
+}
+
 const reduceMotion = () => typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
 
 function Hero() {
   const { lang } = useLang()
   const slides = [
-    { k: { bn: 'মতিঝিল, ঢাকা · আধুনিক ডেন্টাল কেয়ার', en: 'Motijheel, Dhaka · Modern dental care' }, a: { bn: 'সুন্দর হাসির জন্য', en: 'Specialist dental care' }, b: { bn: 'বিশেষজ্ঞ দন্ত চিকিৎসা', en: 'for a beautiful smile' }, s: { bn: 'ইমপ্লান্ট, অর্থোডন্টিক্স, রুট ক্যানাল, শিশুদের দাঁতের চিকিৎসা ও ওরাল সার্জারি — অভিজ্ঞ ওরাল ও ডেন্টাল সার্জনদের হাতে।', en: 'Implants, orthodontics, root canal, children’s dentistry and oral surgery — by experienced oral & dental surgeons.' }, media: PHOTOS.clinic },
+    { k: { bn: 'মতিঝিল, ঢাকা · আধুনিক ডেন্টাল কেয়ার', en: 'Motijheel, Dhaka · Modern dental care' }, a: { bn: 'সুন্দর হাসির জন্য', en: 'Specialist dental care' }, b: { bn: 'বিশেষজ্ঞ দন্ত চিকিৎসা', en: 'for a beautiful smile' }, s: { bn: 'ইমপ্লান্ট, অর্থোডন্টিক্স, রুট ক্যানাল, শিশুদের দাঁতের চিকিৎসা ও ওরাল সার্জারি — অভিজ্ঞ ওরাল ও ডেন্টাল সার্জনদের হাতে।', en: 'Implants, orthodontics, root canal, children’s dentistry and oral surgery — by experienced oral & dental surgeons.' }, media: 'teeth' },
     { k: { bn: 'ঝকঝকে, জীবাণুমুক্ত চেম্বার', en: 'Spotless, sterile clinic' }, a: { bn: 'আধুনিক যন্ত্রে', en: 'Modern equipment,' }, b: { bn: 'আরামদায়ক চিকিৎসা', en: 'comfortable care' }, s: { bn: 'প্রতিটি রোগীর জন্য জীবাণুমুক্ত যন্ত্র, আরামদায়ক পরিবেশ আর ধাপে ধাপে বুঝিয়ে চিকিৎসা।', en: 'Sterile instruments for every patient, a calm room and every step explained.' }, media: PHOTOS.instruments },
     { k: { bn: 'কিডস কর্নার', en: 'Kids corner' }, a: { bn: 'ছোট্ট দাঁতের', en: 'Little teeth,' }, b: { bn: 'বড় যত্ন', en: 'big care' }, s: { bn: 'খেলার ছলে, ভয় না দেখিয়ে শিশুদের দাঁতের চিকিৎসা — যাতে ডেন্টিস্টের কাছে আসতে শিশুর ভালো লাগে।', en: 'Playful, fear-free care so children enjoy visiting the dentist.' }, media: PHOTOS.kidsChair },
   ]
@@ -48,7 +88,9 @@ function Hero() {
                   </div>
                 </div>
                 <div className="min-w-0 flex-[1_1_400px]">
-                  {s.media === 'tooth' ? (
+                  {s.media === 'teeth' ? (
+                    <HeroTeeth lang={lang} />
+                  ) : s.media === 'tooth' ? (
                     <div className="s-photo relative aspect-[5/4] overflow-hidden rounded-[28px]">
                       <Suspense fallback={<img src={PHOTOS.tooth3d} alt="" className="absolute inset-0 h-full w-full object-cover" />}><ToothScene className="absolute inset-0 h-full w-full" /></Suspense>
                     </div>

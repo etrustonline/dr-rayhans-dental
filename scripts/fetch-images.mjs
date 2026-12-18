@@ -1,4 +1,4 @@
-// Runs before every build (npm run build). Downloads the site photos from
+// Runs before every build (npm run build). Downloads the site photos (and the hero video) from
 // photo-sources.json into public/img so the site serves its own copies.
 // If a download fails, the photo falls back to its original URL.
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
@@ -6,7 +6,7 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises'
 const sources = JSON.parse(await readFile(new URL('../src/lib/photo-sources.json', import.meta.url), 'utf8'))
 const outDir = new URL('../public/img/', import.meta.url)
 await mkdir(outDir, { recursive: true })
-const ext = { 'image/jpeg': 'jpg', 'image/jpg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'image/avif': 'avif' }
+const ext = { 'image/jpeg': 'jpg', 'image/jpg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'image/avif': 'avif', 'video/mp4': 'mp4' }
 
 const map = {}
 let ok = 0
