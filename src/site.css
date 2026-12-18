@@ -365,6 +365,7 @@ html:lang(en) body {
 @media (prefers-reduced-motion: reduce) {
   .heal-fade .heal-after, .heal-fade .heal-tag-a, .heal-fade .heal-tag-b { animation: none; }
   .heal-fade .heal-after, .heal-fade .heal-tag-a { opacity: 0; }
+}
 
 /* Staff login and password reset */
 @layer components {
