@@ -242,7 +242,7 @@ function PaymentForm({ patient, bill, s, onClose, onSaved }) {
 }
 
 /* Shared numbers for the dashboard and the money page. */
-export function moneyOverview(data, today) {
+function moneyOverview(data, today) {
   const month = today.slice(0, 7)
   const pays = data.payments || []
   const sumP = (f) => pays.filter(f).reduce((s, p) => s + (Number(p.amount) || 0), 0)
@@ -328,7 +328,7 @@ export default function Dues() {
   )
 }
 
-export function MoneyStats({ ov }) {
+function MoneyStats({ ov }) {
   if (!ov) return null
   return (
     <div className="stat-row money-stats">

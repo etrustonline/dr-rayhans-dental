@@ -10,12 +10,12 @@ const toBn = (s) => String(s).replace(/\d/g, (d) => BN[d])
 const fromBn = (s) => String(s).replace(/[০-৯]/g, (d) => String(BN.indexOf(d)))
 
 // Advice is stored as "বাংলা\n[EN] English" so the sheet can print both lines.
-export const EN_MARK = '\n[EN] '
-export function splitAdvice(advice = '') {
+const EN_MARK = '\n[EN] '
+function splitAdvice(advice = '') {
   const i = advice.indexOf(EN_MARK)
   return i < 0 ? [advice, ''] : [advice.slice(0, i), advice.slice(i + EN_MARK.length)]
 }
-export const joinAdvice = (bn, en) => (en.trim() ? `${bn}${EN_MARK}${en}` : bn)
+const joinAdvice = (bn, en) => (en.trim() ? `${bn}${EN_MARK}${en}` : bn)
 
 /* Search the medicine list and add with one click */
 export function MedicineSearch({ onAdd }) {

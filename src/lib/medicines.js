@@ -2,7 +2,6 @@
 // Generic entries are listed with their usual strengths. Brand entries are a starting
 // set only: the doctor should confirm them, and can add his own from the editor
 // (saved in clinic settings as custom_medicines).
-export const MED_LIST_VERIFIED = false
 
 const G = (form, generic, strength, group) => ({ form, generic, strength, group, brand: '', company: '' })
 const B = (form, brand, generic, strength, company, group) => ({ form, generic, strength, group, brand, company })
@@ -77,20 +76,6 @@ export const MEDICINES = [
 export function medLabel(m) {
   const name = m.brand ? `${m.form} ${m.brand} ${m.strength}` : `${m.form} ${m.generic} ${m.strength}`
   return (m.brand && m.generic ? `${name} (${m.generic})` : name).replace(/\s+/g, ' ').trim()
-}
-
-export function searchMeds(q, extra = [], limit = 8) {
-  const k = q.trim().toLowerCase()
-  if (k.length < 2) return []
-  const all = [...extra, ...MEDICINES]
-  const hit = all.filter((m) => `${m.brand} ${m.generic} ${m.form} ${m.company}`.toLowerCase().includes(k))
-  // brand or generic starting with the query first
-  hit.sort((a, b) => {
-    const sa = (a.brand || a.generic).toLowerCase().startsWith(k) ? 0 : 1
-    const sb = (b.brand || b.generic).toLowerCase().startsWith(k) ? 0 : 1
-    return sa - sb
-  })
-  return hit.slice(0, limit)
 }
 
 // Bilingual advice the doctor adds in one click

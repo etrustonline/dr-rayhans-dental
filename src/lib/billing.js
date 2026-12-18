@@ -10,7 +10,7 @@ export const METHODS = [['cash', 'নগদ (ক্যাশ)'], ['bkash', 'ব�
 export const methodLabel = (m) => (METHODS.find(([k]) => k === m) || [m, m])[1]
 
 // Split a total into n parts, rounded to 10 taka; the last part takes the remainder.
-export function splitEven(total, n) {
+function splitEven(total, n) {
   n = Math.max(1, Math.min(24, Math.round(n) || 1))
   const each = Math.floor(total / n / 10) * 10
   const parts = Array.from({ length: n }, () => each)

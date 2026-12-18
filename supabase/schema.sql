@@ -1,3 +1,5 @@
+-- Initial schema (applied 2026-12-17 as migrations clinic_schema + tighten_anon_grants).
+-- Later changes live in supabase/migrations/, applied in file-name order.
 -- =====================================================================
 -- Dr. Rayhan's Dental — database schema for Supabase (free plan)
 -- Run this whole file once in: Supabase Dashboard → SQL Editor → New query → Run

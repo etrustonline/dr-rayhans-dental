@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Swiper, SwiperSlide } from 'swiper/react'
 import { A11y, Autoplay, Keyboard, Navigation, Pagination } from 'swiper/modules'
@@ -11,7 +11,6 @@ import { BeforeAfter } from '../components/ui'
 import { CtaBand, Kicker, Photo, SectionHead, SIcon } from './kit'
 import { HOME_FAQ, PROBLEMS, SERVICES, L } from './content'
 
-const ToothScene = lazy(() => import('../components/ToothScene'))
 
 // Realistic 3D tooth render (AI video). The still is the video's first frame, so near the
 // end the video fades out onto it and restarts underneath: the loop has no visible jump.
@@ -90,10 +89,6 @@ function Hero() {
                 <div className="min-w-0 flex-[1_1_400px]">
                   {s.media === 'teeth' ? (
                     <HeroTeeth lang={lang} />
-                  ) : s.media === 'tooth' ? (
-                    <div className="s-photo relative aspect-[5/4] overflow-hidden rounded-[28px]">
-                      <Suspense fallback={<img src={PHOTOS.tooth3d} alt="" className="absolute inset-0 h-full w-full object-cover" />}><ToothScene className="absolute inset-0 h-full w-full" /></Suspense>
-                    </div>
                   ) : (
                     <Photo src={s.media} alt="" className="aspect-[5/4] w-full" rounded="rounded-[28px]" eager={i === 0} />
                   )}

@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { db } from '../../lib/db'
 
 // Pull the patient ID out of what the QR holds: a portal link (…/portal?id=DRD-1042) or the bare ID.
-export function codeFromScan(text) {
+function codeFromScan(text) {
   const t = String(text || '').trim()
   try {
     const u = new URL(t)

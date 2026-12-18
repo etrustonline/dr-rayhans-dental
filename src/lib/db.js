@@ -9,7 +9,7 @@ import { SAMPLE_STORIES } from './samples'
 // Read before the client starts: the client clears the recovery token from the URL.
 const RECOVERY_LINK = typeof window !== 'undefined' && /type=recovery/.test(window.location.hash)
 
-export const supabase = DEMO ? null : createClient(CONFIG.supabaseUrl, CONFIG.supabaseKey)
+const supabase = DEMO ? null : createClient(CONFIG.supabaseUrl, CONFIG.supabaseKey)
 
 // Supabase Auth errors in plain Bangla for the login screen.
 function authMessage(error) {
@@ -501,7 +501,7 @@ const local = {
 export const db = DEMO ? local : remote
 
 /* ------------------------------------------------------------------ */
-export async function compressImage(file, maxSide = 1400) {
+async function compressImage(file, maxSide = 1400) {
   const url = URL.createObjectURL(file)
   try {
     const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = url })

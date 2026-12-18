@@ -4,7 +4,7 @@ import { createContext, useContext, useEffect, useState } from 'react'
 // index.html sets data-theme before React loads, so the page never flashes.
 // White is the default for everyone; dark or eye mode only when the visitor picks it.
 const ThemeCtx = createContext({ theme: 'light', setTheme: () => {} })
-export const THEMES = ['light', 'dark', 'eye']
+const THEMES = ['light', 'dark', 'eye']
 
 function initial() {
   const t = document.documentElement.dataset.theme

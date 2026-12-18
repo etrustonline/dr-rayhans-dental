@@ -3,7 +3,7 @@ import { useLocation } from 'react-router-dom'
 import { useLang } from '../lib/i18n'
 import { PROBLEMS, SERVICES } from './content'
 
-export const SITE_URL = 'https://drrayhansdental.e-trust.online'
+const SITE_URL = 'https://drrayhansdental.e-trust.online'
 const BRAND = "Dr. Rayhan's Dental"
 
 const PAGES = {
