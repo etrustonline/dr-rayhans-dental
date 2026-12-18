@@ -70,9 +70,9 @@ export function LangToggle() {
 
 export const NAV = [
   ['/services', { bn: 'সেবা', en: 'Services' }],
-  ['/problems', { bn: 'দাঁতের সমস্যা', en: 'Dental problems' }],
+  ['/problems', { bn: 'দাঁতের সমস্যা', en: 'Problems' }],
   ['/doctors', { bn: 'ডাক্তার', en: 'Doctors' }],
-  ['/queue', { bn: 'আজকের সিরিয়াল', en: "Today's queue" }],
+  ['/queue', { bn: 'আজকের সিরিয়াল', en: 'Queue' }],
   ['/kids', { bn: 'শিশুদের যত্ন', en: 'Kids' }],
   ['/stories', { bn: 'বিফোর-আফটার', en: 'Before & after' }],
   ['/contact', { bn: 'যোগাযোগ', en: 'Contact' }],
@@ -95,21 +95,22 @@ export function SiteNav() {
       <header className={`sticky top-0 z-40 border-b border-line backdrop-blur-md transition-shadow ${scrolled ? 'shadow-[0_8px_24px_-18px_var(--shadow-c)]' : ''}`}
         style={{ background: 'color-mix(in srgb, var(--bg) 90%, transparent)' }}>
         <nav aria-label={lang === 'bn' ? 'প্রধান মেনু' : 'Main menu'} className="s-wrap flex items-center justify-between gap-4 py-3">
-          <Link to="/" className="flex items-center gap-2.5 text-ink no-underline">
+          <Link to="/" className="flex shrink-0 items-center gap-2.5 whitespace-nowrap text-ink no-underline">
             <img src={LOGO_SRC} alt="" width="40" height="40" className="h-10 w-10" />
             <span className="font-en leading-tight">
               <span className="block text-[17px] font-bold">Dr. Rayhan's</span>
               <span className="block text-[12.5px] font-medium text-ink2">Dental Care · Motijheel</span>
             </span>
           </Link>
-          <div className="hidden items-center gap-5 text-[15px] xl:flex">
+          <div className="hidden items-center gap-4 whitespace-nowrap text-[15px] xl:flex 2xl:gap-5">
             {NAV.map(([to, label]) => (
               <NavLink key={to} to={to} className={({ isActive }) => `py-2 no-underline hover:text-brand ${isActive ? 'font-semibold text-link' : 'text-ink2'}`}>{L(label, lang)}</NavLink>
             ))}
           </div>
-          <div className="hidden items-center gap-2 xl:flex">
-            <ThemeToggle />
-            <Link to="/portal" className="rounded-full border border-line px-3.5 py-2 text-sm font-semibold text-ink no-underline hover:border-brand">{lang === 'bn' ? 'আমার প্রেসক্রিপশন' : 'My prescriptions'}</Link>
+          <div className="hidden shrink-0 items-center gap-2 whitespace-nowrap xl:flex">
+            <span className="2xl:hidden"><ThemeToggle compact /></span>
+            <span className="hidden 2xl:inline-flex"><ThemeToggle /></span>
+            <Link to="/portal" className="rounded-full border border-line px-3.5 py-2 text-sm font-semibold text-ink no-underline hover:border-brand">{lang === 'bn' ? 'আমার প্রেসক্রিপশন' : 'Prescriptions'}</Link>
             <LangToggle />
             <Link to="/book" className="s-btn s-btn-primary !min-h-[42px] !px-5 text-[15px]">{lang === 'bn' ? 'সিরিয়াল নিন' : 'Book now'}</Link>
           </div>
