@@ -15,7 +15,7 @@ import StoriesAdmin from './StoriesAdmin'
 import Medicines from './Medicines'
 import Dues, { MoneyPanel } from './Billing'
 import Line from './Line'
-import { AuditLog, Followups, NewReportsPanel, StaffPanel } from './Extras'
+import { AuditLog, Followups, NewReportsPanel, StaffPanel, WipePanel } from './Extras'
 import { RoleContext } from './role'
 
 export default function AdminApp() {
@@ -374,6 +374,7 @@ function Settings() {
         </div>
       </div>
       <div className="panel form-grid"><StaffPanel /></div>
+      <div className="panel form-grid danger-zone"><WipePanel /></div>
       <Toast msg={msg} onDone={() => setMsg('')} />
     </div>
   )
