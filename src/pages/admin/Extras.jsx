@@ -170,8 +170,8 @@ function CallForm({ onSave }) {
 /* ------------------------------------------------------------------ */
 /* Change log (doctor only)                                             */
 /* ------------------------------------------------------------------ */
-const TABLES = { patients: 'রোগী', prescriptions: 'প্রেসক্রিপশন', bills: 'বিল', installments: 'কিস্তি', payments: 'জমা', appointments: 'অ্যাপয়েন্টমেন্ট', staff: 'স্টাফ', clinic_settings: 'সেটিংস', test_reports: 'রিপোর্ট' }
-const ACTIONS = { insert: 'যোগ করেছেন', update: 'বদলেছেন', delete: 'মুছেছেন' }
+const TABLES = { patients: 'রোগী', prescriptions: 'প্রেসক্রিপশন', bills: 'বিল', installments: 'কিস্তি', payments: 'জমা', appointments: 'অ্যাপয়েন্টমেন্ট', staff: 'স্টাফ', clinic_settings: 'সেটিংস', test_reports: 'রিপোর্ট', all: 'সব টেস্ট ডেটা' }
+const ACTIONS = { insert: 'যোগ করেছেন', update: 'বদলেছেন', delete: 'মুছেছেন', wipe: 'মুছে নতুন করে শুরু করেছেন' }
 const FIELD = { status: 'অবস্থা', amount: 'টাকা', discount: 'ছাড়', title: 'বিবরণ', name: 'নাম', phone: 'মোবাইল', appt_date: 'তারিখ', appt_time: 'সময়', advice: 'পরামর্শ', medicines: 'ওষুধ', cc: 'C/C', oe: 'O/E', next_visit: 'পরের ভিজিট', role: 'ভূমিকা', active: 'সক্রিয়', investigations: 'পরীক্ষা', treatment_plan: 'চিকিৎসা পরিকল্পনা', treatment_done: 'যা করা হয়েছে', data: 'সেটিংস' }
 const HIDE = new Set(['id', 'created_at', 'created_by', 'updated_at', 'called_at', 'done_at', 'queue_key', 'qr_token', 'seen_at'])
 const short = (v) => { const s = typeof v === 'string' ? v : JSON.stringify(v); return s == null ? '—' : s.length > 60 ? `${s.slice(0, 60)}…` : s }
@@ -260,6 +260,35 @@ export function StaffPanel() {
           </div>
         </div>
       )}
+      <Toast msg={msg} onDone={() => setMsg('')} />
+    </div>
+  )
+}
+
+// Doctor only (Settings): start fresh after testing. Staff logins, clinic settings, the medicine
+// list and stories stay; everything about patients goes and the ID numbers start again.
+export function WipePanel() {
+  const [typed, setTyped] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [msg, setMsg] = useState('')
+  const ready = typed.trim().toUpperCase() === 'DELETE'
+  const wipe = async () => {
+    if (!ready || !window.confirm('শেষবার জিজ্ঞেস করছি: সব রোগী, প্রেসক্রিপশন, অ্যাপয়েন্টমেন্ট, বিল, জমা, রিপোর্ট আর পরিবর্তনের খাতা মুছে যাবে। ফেরানো যাবে না। মুছবেন?')) return
+    setBusy(true)
+    try {
+      const files = await db.wipeTestData('DELETE')
+      setTyped(''); setMsg(`সব টেস্ট ডেটা মুছে ফেলা হয়েছে${files ? ` (রিপোর্ট ফাইল ${files}টি)` : ''}। নতুন রোগী আবার DRD-1001 থেকে শুরু হবে।`)
+    } catch (ex) { setMsg(`হয়নি: ${ex.message}`) } finally { setBusy(false) }
+  }
+  return (
+    <div className="full-col">
+      <h3>টেস্ট ডেটা মুছুন</h3>
+      <p className="muted sm">পরীক্ষা শেষে আসল কাজ শুরুর আগে এটা ব্যবহার করুন। মুছে যাবে: সব রোগী, কেস, প্রেসক্রিপশন, অ্যাপয়েন্টমেন্ট, সিরিয়াল, বিল, কিস্তি, জমা, টেস্ট রিপোর্ট, ফলো-আপ নোট আর পরিবর্তনের খাতা। থাকবে: স্টাফ লগইন, ক্লিনিকের সেটিংস, ওষুধের তালিকা আর রোগীদের গল্প। একটা একটা করে মুছতে চাইলে রোগী, প্রেসক্রিপশন, বিল বা অ্যাপয়েন্টমেন্টের পাশের <Icon name="trash" size={13} /> বাটন ব্যবহার করুন।</p>
+      <div className="row-gap">
+        <label className="sr-only" htmlFor="wipe-confirm">নিশ্চিত করতে DELETE লিখুন</label>
+        <input id="wipe-confirm" value={typed} onChange={(e) => setTyped(e.target.value)} placeholder="DELETE লিখুন" autoComplete="off" autoCapitalize="characters" spellCheck={false} />
+        <button type="button" className="btn btn-danger" disabled={!ready || busy} onClick={wipe}><Icon name="trash" size={16} /> {busy ? 'মুছছে…' : 'সব টেস্ট ডেটা মুছুন'}</button>
+      </div>
       <Toast msg={msg} onDone={() => setMsg('')} />
     </div>
   )

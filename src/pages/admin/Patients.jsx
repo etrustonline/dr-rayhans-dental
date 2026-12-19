@@ -136,6 +136,18 @@ export function PatientDetail() {
     setNewCase(null); setMsg(`Case ${c.code} saved`); load()
   }
   const toggleCase = async (c) => { await db.saveCase({ id: c.id, status: c.status === 'ongoing' ? 'closed' : 'ongoing' }); load() }
+  // Doctor only, for test entries: the patient goes with every prescription, case, bill, payment,
+  // report, follow-up note and appointment. Typing the patient ID guards against a wrong tap.
+  const removePatient = async () => {
+    const typed = window.prompt(`${p.name} (${p.code}) আর তাঁর সব প্রেসক্রিপশন, বিল, জমা, রিপোর্ট ও অ্যাপয়েন্টমেন্ট পুরোপুরি মুছে যাবে। এটা ফেরানো যাবে না।\n\nনিশ্চিত হলে রোগীর আইডি লিখুন: ${p.code}`)
+    if (typed === null) return
+    if (typed.trim().toUpperCase() !== p.code.toUpperCase()) { setMsg('আইডি মেলেনি, কিছু মোছা হয়নি'); return }
+    try { await db.deletePatient(p.id); nav('/admin/patients', { replace: true }) } catch (e) { setMsg(`হয়নি: ${e.message}`) }
+  }
+  const removeRx = async (r) => {
+    if (!window.confirm(`প্রেসক্রিপশন ${r.code} মুছে ফেলবেন? এটা ফেরানো যাবে না।`)) return
+    try { await db.deletePrescription(r.id); setMsg(`${r.code} মুছে ফেলা হয়েছে`); load() } catch (e) { setMsg(`হয়নি: ${e.message}`) }
+  }
 
   return (
     <div>
@@ -156,6 +168,7 @@ export function PatientDetail() {
         <div className="col-gap">
           {role === 'doctor' && <button className="btn btn-primary" onClick={() => nav(`/admin/rx/new?patient=${p.id}`)}><Icon name="rx" size={18} /> New prescription</button>}
           <button className="btn btn-ghost" onClick={() => setEditing(true)}><Icon name="edit" size={16} /> Edit details</button>
+          {role === 'doctor' && <button className="btn btn-ghost btn-sm danger-text" onClick={removePatient}><Icon name="trash" size={15} /> রোগী মুছুন</button>}
         </div>
       </div>
 
@@ -184,11 +197,14 @@ export function PatientDetail() {
           <div className="panel-head"><h3>Prescriptions ({rxs.length})</h3></div>
           {rxs.length === 0 && <p className="muted">No prescriptions yet.</p>}
           {rxs.map((r) => (
-            <Link key={r.id} to={`/admin/rx/${r.id}`} className="mini-row link">
-              <b>{r.code}</b>
-              <span>{fmtDate(r.visit_date)}<small className="muted"> · {(r.cc || '').split('\n')[0]}</small></span>
-              <Icon name="arrow" size={16} />
-            </Link>
+            <div key={r.id} className="mini-row-wrap">
+              <Link to={`/admin/rx/${r.id}`} className="mini-row link">
+                <b>{r.code}</b>
+                <span>{fmtDate(r.visit_date)}<small className="muted"> · {(r.cc || '').split('\n')[0]}</small></span>
+                <Icon name="arrow" size={16} />
+              </Link>
+              {role === 'doctor' && <button className="icon-btn" title={`${r.code} মুছুন`} aria-label={`${r.code} মুছুন`} onClick={() => removeRx(r)}><Icon name="trash" size={15} /></button>}
+            </div>
           ))}
         </div>
       </div>

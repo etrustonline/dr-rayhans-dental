@@ -832,3 +832,15 @@ html:lang(en) body {
 }
 .staff-list .pill { background: #e3edfd; color: #0b4296; }
 [data-theme='dark'] .staff-list .pill { background: #1f2a3d; color: #b9d3fb; }
+
+/* Delete tools (doctor only) */
+.mini-row-wrap { display: flex; align-items: center; gap: .3rem; }
+.mini-row-wrap > .mini-row { flex: 1; min-width: 0; }
+.admin .danger-text { color: #b42318; }
+[data-theme='dark'] .admin .danger-text { color: #ff8a80; }
+.danger-zone { border: 1.5px solid #f3b8b2; }
+[data-theme='dark'] .danger-zone { border-color: #7a2a24; }
+.danger-zone h3 { color: #b42318; }
+[data-theme='dark'] .danger-zone h3 { color: #ff8a80; }
+.danger-zone .row-gap { display: flex; flex-wrap: wrap; gap: .6rem; align-items: center; }
+.danger-zone input { max-width: 12rem; font-family: inherit; letter-spacing: .08em; }

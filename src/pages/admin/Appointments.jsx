@@ -51,6 +51,12 @@ export default function Appointments() {
     setRows((rs) => rs.map((x) => (x.id === a.id ? { ...x, status } : x)))
   }
 
+  const remove = async (a) => {
+    if (!window.confirm(`${a.code} · ${a.name} (${fmtDate(a.appt_date)} ${fmtTime(a.appt_time)}) পুরোপুরি মুছে ফেলবেন? এটা ফেরানো যাবে না। শুধু বাতিল করতে চাইলে স্ট্যাটাস "বাতিল" করুন।`)) return
+    try { await db.deleteAppointment(a.id); setRows((rs) => rs.filter((x) => x.id !== a.id)); setMsg(`${a.code} মুছে ফেলা হয়েছে`) } catch (e) { setMsg(`হয়নি: ${e.message}`) }
+  }
+  const trash = (a) => role === 'doctor' && <button className="icon-btn" title="মুছে ফেলুন" aria-label={`${a.code} মুছে ফেলুন`} onClick={() => remove(a)}><Icon name="trash" size={16} /></button>
+
   const openPatient = async (a, thenRx) => {
     const { pid, msg: note } = await linkPatient(a)
     if (note) setMsg(note)
@@ -96,6 +102,7 @@ export default function Appointments() {
                   {isReserved(a) ? (
                   <div className="appt-actions">
                     {a.status !== 'cancelled' && <button className="btn btn-ghost btn-sm" onClick={() => setStatus(a, 'cancelled')}>স্লট ছেড়ে দিন</button>}
+                    {trash(a)}
                   </div>
                   ) : (
                   <div className="appt-actions">
@@ -105,6 +112,7 @@ export default function Appointments() {
                     <a className="icon-btn wa" title="WhatsApp reminder" href={waLink(a.phone, reminder(a))} target="_blank" rel="noreferrer"><Icon name="wa" size={18} /></a>
                     <button className="icon-btn" title="Open patient" onClick={() => openPatient(a, false)}><Icon name="user" size={18} /></button>
                     <button className="btn btn-primary btn-sm" onClick={() => openPatient(a, true)}><Icon name="rx" size={16} /> Rx</button>
+                    {trash(a)}
                   </div>
                   )}
                 </div>

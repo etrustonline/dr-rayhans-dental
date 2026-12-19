@@ -8,6 +8,7 @@ import { buildSchedule, methodLabel, METHODS, num, ordinal, patientSummary, summ
 import { Spinner, Toast } from '../../components/ui'
 import { Icon } from '../../components/Illustrations'
 import { Modal } from './Patients'
+import { useRole } from './role'
 
 const dateBn = (d) => (d ? fmtDate(d, 'bn', { day: 'numeric', month: 'short', year: 'numeric' }) : '')
 const instWhen = (it) => it.due_date ? dateBn(it.due_date) : it.due_label || 'পরের ভিজিটে'
@@ -30,6 +31,12 @@ export function PatientBilling({ patient, suggestTitle = '' }) {
   const [billForm, setBillForm] = useState(null)
   const [payFor, setPayFor] = useState(null)
   const [toast, setToast] = useState('')
+  const doctor = useRole() === 'doctor'
+  const removeBill = async (b, s) => {
+    const extra = s.payments.length ? ` সাথে এই বিলের ${toBnNum(s.payments.length)}টি জমাও (${taka(s.paid)}) মুছে যাবে।` : ''
+    if (!window.confirm(`বিল ${b.code} "${b.title}" পুরোপুরি মুছে ফেলবেন?${extra} এটা ফেরানো যাবে না।`)) return
+    try { await db.deleteBill(b.id); setToast(`${b.code} মুছে ফেলা হয়েছে`); load() } catch (e) { setToast(`হয়নি: ${e.message}`) }
+  }
   const today = todayYmd()
   const load = useCallback(() => db.listBilling(patient.id).then(setData).catch((e) => setData({ error: e.message })), [patient.id])
   useEffect(() => { load() }, [load])
@@ -90,15 +97,16 @@ export function PatientBilling({ patient, suggestTitle = '' }) {
               <details className="pay-hist"><summary>জমার ইতিহাস ({toBnNum(s.payments.length)})</summary>
                 {s.payments.map((p) => (
                   <div key={p.id} className="pay-row"><span>{dateBn(p.paid_at)}</span><b>{taka(p.amount)}</b><span className="muted">{methodLabel(p.method)}{p.note ? ` · ${p.note}` : ''}</span><span className="muted sm">{p.code}</span>
-                    <button className="icon-btn" title="এই জমা মুছুন" onClick={async () => { if (window.confirm(`${taka(p.amount)} জমাটি মুছে দেবেন?`)) { await db.deletePayment(p.id); load() } }}><Icon name="trash" size={14} /></button></div>
+                    {doctor && <button className="icon-btn" title="এই জমা মুছুন" onClick={async () => { if (window.confirm(`${taka(p.amount)} জমাটি মুছে দেবেন?`)) { await db.deletePayment(p.id); load() } }}><Icon name="trash" size={14} /></button>}</div>
                 ))}
               </details>
             )}
-            {!s.cancelled && (
+            {(!s.cancelled || doctor) && (
               <div className="bill-actions">
-                {s.due > 0 && <button className="btn btn-primary btn-sm" onClick={() => setPayFor({ bill: b, s })}>টাকা জমা</button>}
-                <button className="btn btn-ghost btn-sm" onClick={() => setBillForm(b)}>বিল / কিস্তি বদলান</button>
-                {s.paid === 0 && <button className="btn btn-ghost btn-sm" onClick={async () => { if (window.confirm('বিলটি বাতিল করবেন?')) { await db.saveBill({ id: b.id, status: 'cancelled' }, b.installments); load() } }}>বাতিল</button>}
+                {!s.cancelled && s.due > 0 && <button className="btn btn-primary btn-sm" onClick={() => setPayFor({ bill: b, s })}>টাকা জমা</button>}
+                {!s.cancelled && <button className="btn btn-ghost btn-sm" onClick={() => setBillForm(b)}>বিল / কিস্তি বদলান</button>}
+                {!s.cancelled && s.paid === 0 && <button className="btn btn-ghost btn-sm" onClick={async () => { if (window.confirm('বিলটি বাতিল করবেন?')) { await db.saveBill({ id: b.id, status: 'cancelled' }, b.installments); load() } }}>বাতিল</button>}
+                {doctor && <button className="btn btn-ghost btn-sm danger-text" onClick={() => removeBill(b, s)}><Icon name="trash" size={14} /> মুছুন</button>}
               </div>
             )}
           </div>

@@ -282,6 +282,12 @@ export function RxView() {
     else window.location.href = `mailto:${p.email}?subject=${encodeURIComponent(`Prescription ${rx.code} — Dr. Rayhan's Dental`)}&body=${encodeURIComponent(rxWhatsAppText(rx, p))}`
   })
 
+  const remove = run('del', async () => {
+    if (!window.confirm(`প্রেসক্রিপশন ${rx.code} পুরোপুরি মুছে ফেলবেন? এটা ফেরানো যাবে না। (রোগী, বিল আর রিপোর্ট থেকে যাবে)`)) return
+    await db.deletePrescription(rx.id)
+    nav(`/admin/patients/${p.id}`, { replace: true })
+  })
+
   return (
     <div>
       <Link to={`/admin/patients/${p.id}`} className="back"><Icon name="arrow" size={16} /> {p.name} ({p.code})</Link>
@@ -296,6 +302,7 @@ export function RxView() {
         <button className="btn btn-glass" onClick={email} disabled={!!busy}><Icon name="mail" size={18} /> Email</button>
         {role === 'doctor' && <button className="btn btn-ghost" onClick={() => nav(`/admin/rx/${rx.id}/edit`)}><Icon name="edit" size={18} /> Edit</button>}
         <button className="btn btn-ghost" onClick={() => { navigator.clipboard?.writeText(patientLink(p)); setMsg('রোগীর লিংক কপি হয়েছে') }}>Copy portal link</button>
+        {role === 'doctor' && <button className="btn btn-ghost btn-danger" onClick={remove} disabled={!!busy}><Icon name="trash" size={18} /> {busy === 'del' ? 'মুছছে…' : 'মুছুন'}</button>}
       </div>
       <div className="sheet-stage">
         <FitSheet><div className="print-area"><PrescriptionSheet ref={ref} rx={rx} patient={p} /></div></FitSheet>

@@ -58,6 +58,12 @@ async function reportFile(file) {
   return new File([blob], 'report.jpg', { type: 'image/jpeg' })
 }
 
+// Report files left behind by a delete: removed from the private bucket 100 at a time.
+// A file that fails to go stays private and is picked up by the next "delete all test data".
+async function removeReportFiles(paths) {
+  for (let i = 0; i < paths.length; i += 100) await supabase.storage.from('reports').remove(paths.slice(i, i + 100))
+}
+
 const remote = {
   async getSettings() {
     const data = check(await supabase.from('clinic_settings').select('data').eq('id', 1).maybeSingle())
@@ -217,6 +223,20 @@ const remote = {
     return check(await supabase.from('payments').insert(row).select().single())
   },
   async deletePayment(id) { check(await supabase.from('payments').delete().eq('id', id)) },
+  // ---- delete tools (doctor only; checked again in the database)
+  async deletePrescription(id) { return check(await supabase.rpc('delete_prescription', { p_id: id })) },
+  async deleteAppointment(id) { return check(await supabase.rpc('delete_appointment', { p_id: id })) },
+  async deleteBill(id) { return check(await supabase.rpc('delete_bill', { p_id: id })) },
+  async deletePatient(id) {
+    const paths = check(await supabase.rpc('delete_patient', { p_id: id })) || []
+    await removeReportFiles(paths)
+    return true
+  },
+  async wipeTestData(confirm) {
+    const paths = check(await supabase.rpc('wipe_test_data', { p_confirm: confirm })) || []
+    await removeReportFiles(paths)
+    return paths.length
+  },
   async banglishAI(text, draft, kind = 'advice') {
     const { data, error } = await supabase.functions.invoke('visit-notes', { body: { text, draft, kind } })
     if (error) throw new Error(error.message)
@@ -492,6 +512,29 @@ const local = {
     d.payments.unshift(r); save(); return wait(r)
   },
   async deletePayment(id) { const d = load(); d.payments = (d.payments || []).filter((p) => p.id !== id); save(); return wait(true) },
+  async deletePrescription(id) { const d = load(); d.prescriptions = d.prescriptions.filter((r) => r.id !== id); (d.reports || []).forEach((r) => { if (r.prescription_id === id) r.prescription_id = null }); save(); return wait(true) },
+  async deleteAppointment(id) { const d = load(); d.appointments = d.appointments.filter((a) => a.id !== id); save(); return wait(true) },
+  async deleteBill(id) {
+    const d = load()
+    d.bills = (d.bills || []).filter((b) => b.id !== id); d.installments = (d.installments || []).filter((i) => i.bill_id !== id)
+    d.payments = (d.payments || []).filter((p) => p.bill_id !== id); save(); return wait(true)
+  },
+  async deletePatient(id) {
+    const d = load()
+    if (!d.patients.some((p) => p.id === id)) throw new Error('NOT_FOUND')
+    const billIds = new Set((d.bills || []).filter((b) => b.patient_id === id).map((b) => b.id))
+    d.patients = d.patients.filter((p) => p.id !== id)
+    for (const k of ['cases', 'prescriptions', 'bills', 'payments', 'reports', 'followupCalls']) d[k] = (d[k] || []).filter((r) => r.patient_id !== id)
+    d.installments = (d.installments || []).filter((i) => !billIds.has(i.bill_id))
+    d.appointments = d.appointments.filter((a) => a.patient_id !== id)
+    save(); return wait(true)
+  },
+  async wipeTestData(confirm) {
+    if (confirm !== 'DELETE') throw new Error('CONFIRM')
+    const d = load(); const files = (d.reports || []).length
+    Object.assign(d, { seq: { patient: 1000, case: 2000, rx: 3000, appt: 4000, bill: 5000, pay: 7000 }, patients: [], cases: [], prescriptions: [], appointments: [], bills: [], installments: [], payments: [], reports: [], followupCalls: [], queueDays: {}, audit: [] })
+    save(); return wait(files)
+  },
   async banglishAI(text, draft) {
     await new Promise((r) => setTimeout(r, 400))
     return { bn: draft, en: '(demo) English line from AI' }
