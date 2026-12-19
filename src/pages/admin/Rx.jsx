@@ -326,10 +326,10 @@ function TestsBox({ value, onChange }) {
   const toggle = (t) => onChange((lines.includes(t) ? lines.filter((x) => x !== t) : [...lines, t]).join('\n'))
   return (
     <div className="tests-box">
-      <label>পরীক্ষা · Investigation <small className="muted">(প্রতি লাইনে একটা; রোগী নিজের পাতায় রিপোর্ট আপলোড করতে পারবেন)</small>
+      <label>পরীক্ষা · Investigation <small className="muted">(যে রিপোর্ট লাগবে টিক দিন বা লিখুন, প্রতি লাইনে একটা। পরের ভিজিটে এগুলো "রিপোর্ট বাকি" দেখাবে; রোগী নিজের পাতা থেকেও দিতে পারবেন)</small>
         <textarea rows={2} value={value} onChange={(e) => onChange(e.target.value)} placeholder="যেমন: OPG X-ray" />
       </label>
-      <div className="chip-row">{COMMON_TESTS.map((t) => <button key={t} type="button" className={`chip ${lines.includes(t) ? 'on' : ''}`} onClick={() => toggle(t)}>{t}</button>)}</div>
+      <div className="chip-row">{COMMON_TESTS.map((t) => <button key={t} type="button" className={`chip ${lines.includes(t) ? 'on' : ''}`} onClick={() => toggle(t)} aria-pressed={lines.includes(t)}>{lines.includes(t) ? '✓ ' : '+ '}{t}</button>)}</div>
     </div>
   )
 }

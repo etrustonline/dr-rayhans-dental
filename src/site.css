@@ -847,3 +847,50 @@ html:lang(en) body {
 [data-theme='dark'] .danger-zone h3 { color: #ff8a80; }
 .danger-zone .row-gap { display: flex; flex-wrap: wrap; gap: .6rem; align-items: center; }
 .danger-zone input { max-width: 12rem; font-family: inherit; letter-spacing: .08em; }
+
+/* Report upload: camera + files, doctor's tick, AI draft */
+.report-pick { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+.report-progress { color: var(--ink-2); font-weight: 600; }
+.report-ok { color: #1a7f45 !important; font-weight: 600; }
+[data-theme='dark'] .report-ok { color: #7ee2a8 !important; }
+.pending-tests { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; margin: 0 0 .7rem; padding: .6rem .75rem; border-radius: 12px; background: #fff4dc; color: #6b3d00; }
+[data-theme='dark'] .pending-tests { background: #3a2a10; color: #ffd8a0; }
+.pending-tests .chip { min-height: 34px; }
+.staff-reports { list-style: none; margin: .6rem 0 0; padding: 0; display: grid; gap: .8rem; }
+.staff-report { display: grid; grid-template-columns: 120px 1fr; gap: .8rem; border: 1px solid var(--line); border-radius: 14px; padding: .7rem; background: var(--card, #fff); }
+.staff-report.is-reviewed { border-color: #a6dfbf; }
+.staff-report .report-thumb { display: block; aspect-ratio: 3 / 4; border-radius: 10px; overflow: hidden; background: #f2f4f8; }
+.staff-report .report-thumb img { width: 100%; height: 100%; object-fit: cover; }
+.sr-body { display: flex; flex-direction: column; gap: .5rem; min-width: 0; }
+.sr-head { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .6rem; }
+.sr-head .icon-btn { margin-left: auto; width: 34px; height: 34px; }
+.ai-draft { border-radius: 12px; padding: .6rem .75rem; background: #f3f1ff; border: 1px solid #ddd8ff; font-size: .92rem; }
+[data-theme='dark'] .ai-draft { background: #221f3d; border-color: #3b3570; }
+.ai-head { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem; color: #4b3fb5; }
+[data-theme='dark'] .ai-head { color: #b9b1ff; }
+.ai-head small { color: var(--muted); font-weight: 400; }
+.ai-kind { display: flex; gap: .5rem; align-items: center; font-weight: 600; margin-top: .3rem; }
+.ai-summary { white-space: pre-wrap; margin: .35rem 0; line-height: 1.55; }
+.ai-draft details summary { cursor: pointer; font-weight: 600; margin: .2rem 0; }
+.ai-table { width: 100%; border-collapse: collapse; font-size: .88rem; margin: .3rem 0; }
+.ai-table th, .ai-table td { text-align: left; padding: .3rem .4rem; border-bottom: 1px solid var(--line); vertical-align: top; }
+.ai-table tr.bad th, .ai-table tr.bad td { color: #b3261e; font-weight: 600; }
+[data-theme='dark'] .ai-table tr.bad th, [data-theme='dark'] .ai-table tr.bad td { color: #ff8a80; }
+.sr-review { display: flex; flex-wrap: wrap; align-items: flex-end; gap: .5rem; }
+.sr-note { flex: 1 1 240px; display: flex; flex-direction: column; gap: .25rem; font-size: .85rem; font-weight: 600; color: var(--ink-2); margin: 0; }
+.sr-note textarea { width: 100%; box-sizing: border-box; border: 1px solid var(--line); border-radius: 10px; padding: .45rem .6rem; font: inherit; font-weight: 400; background: var(--card); color: var(--ink); }
+.l-pending { display: block; color: #8a4f00 !important; font-weight: 600; }
+[data-theme='dark'] .l-pending { color: #ffc56b !important; }
+@media (max-width: 560px) { .staff-report { grid-template-columns: 1fr; } .staff-report .report-thumb { aspect-ratio: 16 / 10; } }
+/* AI suggestions the doctor ticks */
+.tick-list { border: 1px solid #ddd8ff; background: #f7f5ff; border-radius: 12px; padding: .6rem .75rem; display: flex; flex-direction: column; gap: .45rem; width: 100%; }
+[data-theme='dark'] .tick-list { background: #221f3d; border-color: #3b3570; }
+.tick-head { display: flex; flex-direction: column; gap: .1rem; }
+.tick-head small { color: var(--muted); }
+.tick-list ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: .3rem; }
+.tick-list label { display: flex; align-items: flex-start; gap: .55rem; cursor: pointer; line-height: 1.45; font-weight: 400; }
+.tick-list input[type=checkbox] { width: 20px; height: 20px; flex: none; margin-top: .1rem; accent-color: var(--blue); }
+.bl-line { width: 100%; }
+.bl-line .cc-add input { flex: 1; min-width: 0; }
+.tick-list li > label { flex-direction: row !important; align-items: flex-start !important; font-size: .95rem; color: var(--ink); margin: 0; }
+.tick-list li > label > input[type=checkbox] { width: 20px !important; min-width: 20px; height: 20px !important; min-height: 0 !important; padding: 0 !important; }

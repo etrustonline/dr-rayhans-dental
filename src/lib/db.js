@@ -6,6 +6,7 @@ import { CONFIG, DEMO } from './config'
 import { DEFAULT_SETTINGS, normalizePhone, todayYmd } from './slots'
 import { SAMPLE_STORIES } from './samples'
 import { orderRows, queueState, slotMin } from './queue'
+import { cleanReportImage, latestByPatient, pendingTests } from './reports'
 
 // Read before the client starts: the client clears the recovery token from the URL.
 const RECOVERY_LINK = typeof window !== 'undefined' && /type=recovery/.test(window.location.hash)
@@ -54,7 +55,7 @@ const rpcErr = ({ data, error }) => {
 async function reportFile(file) {
   if (file.type === 'application/pdf') { if (file.size > 10 * 1024 * 1024) throw new Error('TOO_BIG'); return file }
   if (!/^image\//.test(file.type)) throw new Error('BAD_TYPE')
-  const blob = await compressImage(file, 1800)
+  const blob = await cleanReportImage(file)
   return new File([blob], 'report.jpg', { type: 'image/jpeg' })
 }
 
@@ -346,8 +347,30 @@ const remote = {
   async markReportsSeen(patientId) {
     check(await supabase.from('test_reports').update({ seen_at: new Date().toISOString() }).eq('patient_id', patientId).is('seen_at', null).eq('source', 'patient'))
   },
+  // Reports the doctor has not ticked yet (dashboard list)
   async unseenReports() {
-    return check(await supabase.from('test_reports').select('id, test_name, created_at, patient:patients(id, code, name)').eq('source', 'patient').is('seen_at', null).order('created_at', { ascending: false }).limit(20))
+    return check(await supabase.from('test_reports').select('id, test_name, created_at, source, ai_kind, patient:patients(id, code, name)').is('reviewed_at', null).order('created_at', { ascending: false }).limit(30))
+  },
+  async reviewReport(id, done, note = null) { return check(await supabase.rpc('report_review', { p_id: id, p_done: done, p_note: note })) },
+  async analyzeReport(id, force = false) {
+    const { data, error } = await supabase.functions.invoke('report-ai', { body: { id, force } })
+    if (error) throw new Error(error.context?.status === 503 ? 'NOT_CONFIGURED' : error.context?.status === 429 ? 'RATE_LIMIT' : await fnError(error))
+    return data
+  },
+  // For today's line: which tests from each patient's last prescription still have no report.
+  async pendingReports(appts) {
+    const phones = [...new Set(appts.filter((a) => !a.patient_id && a.phone).map((a) => normalizePhone(a.phone)))]
+    const pts = phones.length ? check(await supabase.from('patients').select('id, phone').in('phone', phones)) : []
+    const byPhone = new Map(pts.map((p) => [last10(p.phone), p.id]))
+    const pidOf = (a) => a.patient_id || byPhone.get(last10(a.phone || ''))
+    const ids = [...new Set(appts.map(pidOf).filter(Boolean))]
+    if (!ids.length) return {}
+    const [rxs, reps] = await Promise.all([
+      supabase.from('prescriptions').select('id, patient_id, investigations, visit_date, created_at').in('patient_id', ids).order('visit_date', { ascending: false }).order('created_at', { ascending: false }).then(check),
+      supabase.from('test_reports').select('patient_id, test_name, created_at, prescription_id').in('patient_id', ids).then(check),
+    ])
+    const latest = latestByPatient(rxs)
+    return Object.fromEntries(appts.map((a) => { const pid = pidOf(a); return [a.id, pid ? pendingTests(latest.get(pid), reps.filter((r) => r.patient_id === pid)) : []] }))
   },
   async patientNewQr(id) { return check(await supabase.rpc('patient_new_qr', { p_id: id })) },
   async getPatientByToken(token) { return check(await supabase.from('patients').select('*').eq('qr_token', token).maybeSingle()) },
@@ -705,7 +728,28 @@ const local = {
   async markReportsSeen(patientId) { const d = load(); (d.reports || []).forEach((r) => { if (r.patient_id === patientId && r.source === 'patient' && !r.seen_at) r.seen_at = nowIso() }); save(); return wait(true) },
   async unseenReports() {
     const d = load()
-    return wait((d.reports || []).filter((r) => r.source === 'patient' && !r.seen_at).map((r) => ({ id: r.id, test_name: r.test_name, created_at: r.created_at, patient: d.patients.find((p) => p.id === r.patient_id) })))
+    return wait((d.reports || []).filter((r) => !r.reviewed_at).map((r) => ({ id: r.id, test_name: r.test_name, created_at: r.created_at, source: r.source, ai_kind: r.ai_kind, patient: d.patients.find((p) => p.id === r.patient_id) })))
+  },
+  async reviewReport(id, done, note = null) {
+    const d = load(); const r = (d.reports || []).find((x) => x.id === id)
+    Object.assign(r, { reviewed_at: done ? nowIso() : null, reviewed_by: done ? 'demo' : null, doctor_note: note ?? r.doctor_note ?? '', seen_at: r.seen_at || nowIso() }); save(); return wait(r)
+  },
+  // Demo: no AI here, so a clearly marked sample draft shows what the doctor will see on the real site.
+  async analyzeReport(id) {
+    const d = load(); const r = (d.reports || []).find((x) => x.id === id)
+    const xray = /x-?ray|opg|iopa|cbct|এক্স/i.test(r.test_name || '')
+    Object.assign(r, xray
+      ? { ai_kind: 'xray', ai_quality: 'good', ai_summary: '(ডেমো) ৪৬ নম্বর দাঁতের গোড়ায় কালো দাগ মনে হচ্ছে, সম্ভাব্য সংক্রমণ।\nনিশ্চিত হতে ডাক্তার নিজে এক্স-রে দেখবেন।', ai_findings: [{ name: '46', value: '', unit: '', range: '', flag: 'abnormal', note: 'গোড়ায় কালো দাগ, সম্ভাব্য' }] }
+      : { ai_kind: 'lab', ai_quality: 'good', ai_summary: '(ডেমো) রক্তে সুগার বেশি: RBS 11.2 mmol/L (স্বাভাবিক < 7.8)।\nবাকি সব স্বাভাবিক।', ai_findings: [{ name: 'RBS', value: '11.2', unit: 'mmol/L', range: '< 7.8', flag: 'high', note: 'বেশি' }, { name: 'Hb', value: '13.1', unit: 'g/dL', range: '12–16', flag: 'normal', note: '' }] },
+      { ai_at: nowIso(), ai_error: null })
+    save(); await wait(true)
+    return { kind: r.ai_kind, quality: r.ai_quality, summary: r.ai_summary, findings: r.ai_findings, at: r.ai_at }
+  },
+  async pendingReports(appts) {
+    const d = load()
+    const latest = latestByPatient([...d.prescriptions].sort((a, b) => String(b.visit_date).localeCompare(String(a.visit_date))))
+    const pidOf = (a) => a.patient_id || d.patients.find((p) => last10(p.phone) === last10(a.phone || ''))?.id
+    return wait(Object.fromEntries(appts.map((a) => { const pid = pidOf(a); return [a.id, pid ? pendingTests(latest.get(pid), (d.reports || []).filter((r) => r.patient_id === pid)) : []] })))
   },
   async patientNewQr(id) { const d = load(); const p = d.patients.find((x) => x.id === id); p.qr_token = newToken(); save(); return wait(p.qr_token) },
   async getPatientByToken(token) { const d = load(); ensureTokens(d); return wait(d.patients.find((p) => p.qr_token === token) || null) },

@@ -73,7 +73,7 @@ Deno.serve(async (req) => {
     const { text = '', draft = '', kind = 'advice' } = await req.json().catch(() => ({}))
     const t = String(text).slice(0, 1500).trim()
     if (!t) return json({ bn: '', en: '' })
-    const prompt = `A dentist in Dhaka typed this ${kind === 'complaint' ? "note about the patient's problem" : kind === 'treatment' ? 'note of the treatment done today' : 'advice for the patient'} in Banglish
+    const prompt = `A dentist in Dhaka typed this ${kind === 'complaint' ? "note about the patient's problem" : kind === 'treatment' ? 'note of the treatment done today' : kind === 'report' ? "note about the patient's test report (lab result or X-ray)" : kind === 'note' ? 'short clinical note' : 'advice for the patient'} in Banglish
 (Bangla written with English letters, often mixed with English words such as medicine, time to time, tablet, brush).
 Rewrite it as natural, correct Bangla in Bangla script, the way a Bangladeshi doctor writes on a prescription,
 and give a short, plain English translation. Keep every number, dose, medicine name and tooth number exactly.

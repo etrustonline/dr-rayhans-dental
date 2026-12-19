@@ -189,6 +189,7 @@ export function ComplaintBox({ value, onChange }) {
   const [sec, setSec] = useState(0)
   const [state, setState] = useState('') // '', 'working', 'done', error text
   const [heard, setHeard] = useState('')
+  const [suggest, setSuggest] = useState([]) // what AI heard, waiting for the doctor's tick
   const mr = useRef(null)
   const chunks = useRef([])
   const timer = useRef(null)
@@ -231,7 +232,7 @@ export function ComplaintBox({ value, onChange }) {
         const res = await db.extractComplaints(blob)
         const got = (res.problems || []).map((x) => String(x).trim()).filter(Boolean)
         if (!got.length) { setState('কথা থেকে কোনো সমস্যা পাওয়া যায়নি। নিজে লিখে যোগ করুন।'); return }
-        onChange(numbered(mergeItems(complaintItems(latest.current), got)))
+        setSuggest(got.filter((x) => !complaintItems(latest.current).includes(x)))
         setHeard(res.transcript || ''); setState('done')
       } catch (e) { setState(e.message === 'NOT_CONFIGURED' ? 'AI সার্ভিস এখনো সেটআপ হয়নি (Gemini চাবি বসানো বাকি)।' : `সমস্যা বের করা যায়নি: ${e.message}`) }
     }
@@ -258,7 +259,9 @@ export function ComplaintBox({ value, onChange }) {
           রেকর্ড করার আগে রোগীকে জানিয়ে অনুমতি নিয়েছি। (অডিও সংরক্ষণ হয় না, শুধু সমস্যার তালিকা থাকে।)</label>
       )}
       {state && state !== 'working' && state !== 'done' && <div className="err sm">{state}</div>}
-      {state === 'done' && <div className="cc-ok">AI রোগীর কথা থেকে সমস্যা যোগ করেছে। মিলিয়ে দেখুন, ভুল থাকলে মুছুন বা ঠিক করুন।</div>}
+      {suggest.length > 0 && <TickList title="AI রোগীর কথা শুনে যা পেয়েছে" lines={suggest}
+        onAdd={(picked) => { onChange(numbered(mergeItems(complaintItems(latest.current), picked))); setSuggest([]); setState('') }}
+        onClose={() => { setSuggest([]); setState('') }} />}
 
       {items.length > 0 ? (
         <ol className="cc-list">
@@ -281,6 +284,57 @@ export function ComplaintBox({ value, onChange }) {
       </div>
       {mode === 'bn' && draft && <div className="cc-preview">{shown}</div>}
       {heard && <details className="cc-heard"><summary>রোগী যা বলেছেন (AI লেখা)</summary><p>{heard}</p></details>}
+    </div>
+  )
+}
+
+/* ---------- Shared: AI suggestions with a tick, and typing one line in Banglish ---------- */
+// AI-suggested lines. Nothing is used until the doctor ticks it; only ticked lines are added.
+export function TickList({ title, lines, onAdd, onClose }) {
+  const [on, setOn] = useState(() => lines.map(() => false))
+  useEffect(() => { setOn(lines.map(() => false)) }, [lines])
+  const picked = lines.filter((_, i) => on[i])
+  return (
+    <div className="tick-list">
+      <div className="tick-head"><b>{title}</b><small>ঠিক লাইনগুলোতে টিক দিন, শুধু সেগুলোই যোগ হবে। পরে বদলাতেও পারবেন।</small></div>
+      <ul>
+        {lines.map((l, i) => (
+          <li key={i}><label><input type="checkbox" checked={!!on[i]} onChange={(e) => setOn((o) => o.map((x, j) => (j === i ? e.target.checked : x)))} /><span>{l}</span></label></li>
+        ))}
+      </ul>
+      <div className="row-gap">
+        <button type="button" className="btn btn-primary btn-sm" disabled={!picked.length} onClick={() => onAdd(picked)}>✓ টিক দেওয়া {toBn(picked.length)}টা যোগ করুন</button>
+        {lines.length > 1 && <button type="button" className="btn btn-ghost btn-sm" onClick={() => setOn(lines.map(() => true))}>সবগুলোতে টিক</button>}
+        {onClose && <button type="button" className="btn btn-ghost btn-sm" onClick={onClose}>বাদ দিন</button>}
+      </div>
+    </div>
+  )
+}
+
+// The doctor's own line. Banglish shows as Bangla while typing; on Enter (or + যোগ) AI reads what
+// the doctor meant and writes it as proper Bangla. Without AI, the word-list Bangla is used.
+export function BanglishLine({ onAdd, kind = 'note', placeholder = 'Banglish e likhun' }) {
+  const [text, setText] = useState('')
+  const [busy, setBusy] = useState(false)
+  const shown = text ? banglishToBangla(text) : ''
+  const add = async () => {
+    const raw = text.trim()
+    if (!raw || busy) return
+    let out = banglishToBangla(raw)
+    if (hasLatin(raw)) {
+      setBusy(true)
+      try { const r = await db.banglishAI(raw, out, kind); if (r?.bn) out = r.bn } catch { /* keep the word-list version */ }
+      setBusy(false)
+    }
+    setText(''); onAdd(out.trim())
+  }
+  return (
+    <div className="bl-line">
+      <div className="cc-add">
+        <input value={text} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); add() } }} placeholder={placeholder} lang="en" disabled={busy} />
+        <button type="button" className="btn btn-outline btn-sm" onClick={add} disabled={busy || !text.trim()}>{busy ? 'AI ঠিক করছে…' : '+ যোগ'}</button>
+      </div>
+      {text && <div className="cc-preview">{shown}</div>}
     </div>
   )
 }
