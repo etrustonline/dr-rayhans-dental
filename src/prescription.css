@@ -72,3 +72,5 @@
 }
 .rx-sheet::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 10px; background: linear-gradient(90deg, #4a1f63 0%, #4a1f63 27%, #3fa9f5 27%, #2b7fd0 100%); }
 .rx-warn-k { font-weight: 700; font-size: 17px; white-space: nowrap; }
+.rx-side-label { font-family: 'Times New Roman', Times, 'Noto Serif Bengali', serif; }
+.rx-side-en { margin-top: 3px; color: #4a5578; font-size: calc(var(--side-fs, 11.2px) * .92); }

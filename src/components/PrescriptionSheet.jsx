@@ -3,6 +3,7 @@ import QRCode from 'qrcode'
 import { CLINIC, DOCTORS, PAD_HOURS, PAD_WARNING } from '../lib/clinic'
 import { fmtDate } from '../lib/slots'
 import { patientLink } from '../lib/config'
+import { printedParts } from '../lib/bilingual'
 
 const LOGO = `${import.meta.env.BASE_URL}logo-mark.svg`
 
@@ -17,10 +18,11 @@ function DoctorBlock({ d, align }) {
   )
 }
 
-const Field = ({ label, children }) => (
-  <div className={`rx-side-sec ${String(children ?? '').trim() ? 'has' : ''}`}>
+const Field = ({ label, children, en = '' }) => (
+  <div className={`rx-side-sec ${String(children ?? '').trim() || en ? 'has' : ''}`}>
     <div className="rx-side-label">{label}</div>
     <div className="rx-side-text">{children}</div>
+    {en && <div className="rx-side-text rx-side-en" lang="en">{en}</div>}
   </div>
 )
 
@@ -37,7 +39,7 @@ const PrescriptionSheet = forwardRef(function PrescriptionSheet({ rx, patient },
   // Fit the left column: shrink its text a little if needed, and as a last resort drop the hours box,
   // so long advice is never cut off.
   const side = useRef(null)
-  const sideText = [rx.cc, rx.oe, rx.pmh, patient?.medical_history, rx.investigations, rx.treatment_plan, rx.advice, rx.treatment_done].join('|')
+  const sideText = [rx.cc, rx.oe, rx.pmh, patient?.medical_history, rx.investigations, rx.treatment_plan, rx.advice, rx.treatment_done, rx.print_en].join('|')
   useLayoutEffect(() => {
     const el = side.current
     if (!el) return
@@ -55,6 +57,8 @@ const PrescriptionSheet = forwardRef(function PrescriptionSheet({ rx, patient },
   }, [sideText])
 
   const meds = (rx.medicines || []).filter((m) => m.name?.trim())
+  const advice = printedParts(rx.advice, rx.print_en)
+  const done = printedParts(rx.treatment_done, rx.print_en)
   const sexLabel = patient?.sex === 'F' ? 'F' : patient?.sex === 'M' ? 'M' : patient?.sex || ''
 
   return (
@@ -86,8 +90,8 @@ const PrescriptionSheet = forwardRef(function PrescriptionSheet({ rx, patient },
           <Field label="P/M/H:">{rx.pmh || patient?.medical_history}</Field>
           {String(rx.investigations || '').trim() && <Field label="Investigation:">{rx.investigations}</Field>}
           <Field label="Treatment plan:">{rx.treatment_plan}</Field>
-          <Field label="Advice:">{(rx.advice || '').split('\n[EN] ').join('\n')}</Field>
-          <Field label="Treatment done:">{rx.treatment_done}</Field>
+          <Field label="পরামর্শ:" en={advice.en}>{advice.bn}</Field>
+          <Field label="যা করা হয়েছে:" en={done.en}>{done.bn}</Field>
           <div className="rx-hours">
             <div className="rx-hours-title">{PAD_HOURS.title}</div>
             <div className="rx-hours-box">
