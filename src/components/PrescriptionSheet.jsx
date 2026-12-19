@@ -89,7 +89,7 @@ const PrescriptionSheet = forwardRef(function PrescriptionSheet({ rx, patient },
           <Field label="O/E:">{rx.oe}</Field>
           <Field label="P/M/H:">{rx.pmh || patient?.medical_history}</Field>
           {String(rx.investigations || '').trim() && <Field label="Investigation:">{rx.investigations}</Field>}
-          <Field label="Treatment plan:">{rx.treatment_plan}</Field>
+          <Field label="চিকিৎসা পরিকল্পনা:">{rx.treatment_plan}</Field>
           <Field label="পরামর্শ:" en={advice.en}>{advice.bn}</Field>
           <Field label="যা করা হয়েছে:" en={done.en}>{done.bn}</Field>
           <div className="rx-hours">

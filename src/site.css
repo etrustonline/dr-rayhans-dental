@@ -894,3 +894,19 @@ html:lang(en) body {
 .bl-line .cc-add input { flex: 1; min-width: 0; }
 .tick-list li > label { flex-direction: row !important; align-items: flex-start !important; font-size: .95rem; color: var(--ink); margin: 0; }
 .tick-list li > label > input[type=checkbox] { width: 20px !important; min-width: 20px; height: 20px !important; min-height: 0 !important; padding: 0 !important; }
+/* One-tap chips everywhere, and one-tap test results */
+.rxt-presets button.more { border-style: dashed; color: var(--blue); background: transparent; }
+.field-chips { display: flex; flex-direction: column; gap: .45rem; }
+.cc-box .rxt-presets { margin: .2rem 0 .4rem; }
+.quick-marks { width: 100%; border: 1px solid var(--line); border-radius: 12px; padding: .6rem .75rem; display: flex; flex-direction: column; gap: .45rem; }
+.qm-head small { color: var(--muted); }
+.qm-row { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .7rem; }
+.qm-name { min-width: 7.5rem; font-weight: 600; }
+.qm-opts { display: inline-flex; flex-wrap: wrap; gap: .3rem; }
+.qm-opts button { border: 1px solid var(--line); background: var(--card); color: var(--ink); border-radius: 999px; padding: 6px 12px; min-height: 36px; cursor: pointer; font: inherit; font-size: .88rem; }
+.qm-opts button.on { background: #e2f8ec; border-color: #1a7f45; color: #135e33; font-weight: 600; }
+.qm-opts button.on.bad { background: #fde8e7; border-color: #b3261e; color: #8f1d17; }
+[data-theme='dark'] .qm-opts button.on { background: #163a26; color: #9ff0c2; }
+[data-theme='dark'] .qm-opts button.on.bad { background: #47201d; color: #ffb4ad; }
+.qm-add { display: flex; align-items: center; gap: .5rem; font-size: .85rem; color: var(--ink-2); margin: 0; }
+.qm-add select { max-width: 14rem; }

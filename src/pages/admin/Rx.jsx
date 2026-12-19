@@ -12,10 +12,11 @@ import PrescriptionSheet from '../../components/PrescriptionSheet'
 import { FitSheet, Spinner, Toast } from '../../components/ui'
 import { Icon } from '../../components/Illustrations'
 import { Modal, PatientForm } from './Patients'
-import { BilingualBox, Choice, ComplaintBox, complaintItems, DoseControl, DURATIONS, MedicineSearch, numbered, TIMINGS } from './RxTools'
+import { BilingualBox, Choice, LineChips, MoreChips, ComplaintBox, complaintItems, DoseControl, DURATIONS, MedicineSearch, numbered, TIMINGS } from './RxTools'
 import { DueBadge, PatientBilling } from './Billing'
 import { splitBilingual } from '../../lib/bilingual'
-import { TREATMENT_PRESETS } from '../../lib/medicines'
+import { OE_PRESETS, PLAN_PRESETS, PMH_PRESETS, TREATMENT_PRESETS } from '../../lib/presets'
+import { TEST_NAMES } from '../../lib/tests'
 
 const BLANK_MED = { name: '', dose: '', timing: 'খাবারের পরে', duration: '', note: '' }
 
@@ -206,9 +207,12 @@ export function RxEditor() {
 
           <div className="panel form-grid">
             <div className="full-col"><ComplaintBox value={rx.cc} onChange={(cc) => setRx((r) => ({ ...r, cc }))} /></div>
-            <label className="full-col">O/E — On examination<textarea rows={2} {...f('oe')} /></label>
-            <label className="full-col">P/M/H — Past medical history<textarea rows={2} {...f('pmh')} /></label>
-            <label className="full-col">Treatment plan<textarea rows={2} {...f('treatment_plan')} /></label>
+            <div className="full-col field-chips"><label>O/E — On examination<textarea rows={2} {...f('oe')} /></label>
+              <LineChips presets={OE_PRESETS} value={rx.oe} onChange={(v) => setRx((r) => ({ ...r, oe: v }))} /></div>
+            <div className="full-col field-chips"><label>P/M/H — Past medical history<textarea rows={2} {...f('pmh')} /></label>
+              <LineChips presets={PMH_PRESETS} value={rx.pmh} onChange={(v) => setRx((r) => ({ ...r, pmh: v }))} /></div>
+            <div className="full-col field-chips"><label>চিকিৎসা পরিকল্পনা · Treatment plan<textarea rows={2} {...f('treatment_plan')} /></label>
+              <LineChips presets={PLAN_PRESETS} value={rx.treatment_plan} onChange={(v) => setRx((r) => ({ ...r, treatment_plan: v }))} /></div>
             <div className="full-col rxt-advice-wrap"><h3>যা করা হয়েছে · Treatment done</h3>
               <BilingualBox kind="treatment" presets={TREATMENT_PRESETS} showEn={!!rx.print_en} value={rx.treatment_done} onChange={(v) => setRx((r) => ({ ...r, treatment_done: v }))} placeholder="46 e filling kora hoyeche" /></div>
             <div className="full-col"><TestsBox value={rx.investigations || ''} onChange={(v) => setRx((r) => ({ ...r, investigations: v }))} /></div>
@@ -320,7 +324,6 @@ export function RxView() {
 
 // Tests the doctor asks for, one per line. The patient sees each one on their QR page with an
 // "upload report" button, and staff see them when adding a report.
-const COMMON_TESTS = ['OPG X-ray', 'IOPA X-ray', 'CBCT', 'CBC', 'RBS', 'HbA1c', 'BT, CT', 'HBsAg', 'Anti-HCV', 'HIV']
 function TestsBox({ value, onChange }) {
   const lines = value.split('\n').map((x) => x.trim()).filter(Boolean)
   const toggle = (t) => onChange((lines.includes(t) ? lines.filter((x) => x !== t) : [...lines, t]).join('\n'))
@@ -329,7 +332,7 @@ function TestsBox({ value, onChange }) {
       <label>পরীক্ষা · Investigation <small className="muted">(যে রিপোর্ট লাগবে টিক দিন বা লিখুন, প্রতি লাইনে একটা। পরের ভিজিটে এগুলো "রিপোর্ট বাকি" দেখাবে; রোগী নিজের পাতা থেকেও দিতে পারবেন)</small>
         <textarea rows={2} value={value} onChange={(e) => onChange(e.target.value)} placeholder="যেমন: OPG X-ray" />
       </label>
-      <div className="chip-row">{COMMON_TESTS.map((t) => <button key={t} type="button" className={`chip ${lines.includes(t) ? 'on' : ''}`} onClick={() => toggle(t)} aria-pressed={lines.includes(t)}>{lines.includes(t) ? '✓ ' : '+ '}{t}</button>)}</div>
+      <MoreChips items={TEST_NAMES} isOn={(t) => lines.includes(t)} onToggle={toggle} limit={12} />
     </div>
   )
 }

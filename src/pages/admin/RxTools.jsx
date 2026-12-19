@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ADVICE_PRESETS, DURATION_OPTIONS, TIMING_OPTIONS, medLabel } from '../../lib/medicines'
 import { joinBilingual as joinAdvice, splitBilingual as splitAdvice } from '../../lib/bilingual'
+import { CC_PRESETS } from '../../lib/presets'
 import { FALLBACK, getCache, loadMedicines, onMedicines, searchList, setCache } from '../../lib/medStore'
 import { db } from '../../lib/db'
 import { banglishToBangla, hasLatin } from '../../lib/banglish'
@@ -157,7 +158,7 @@ export function BilingualBox({ value, onChange, presets = ADVICE_PRESETS, kind =
         <label>বাংলা (প্রেসক্রিপশনে ছাপা হবে)<textarea rows={3} value={bn} onChange={(e) => onChange(joinAdvice(e.target.value, en))} /></label>
         {showEn && <label>English (বাংলার নিচে ছোট করে ছাপা হবে)<textarea rows={3} value={en} onChange={(e) => onChange(joinAdvice(bn, e.target.value))} placeholder="English line under the Bangla" lang="en" /></label>}
       </div>
-      <div className="rxt-presets">{presets.map((p) => <button key={p[0]} type="button" aria-pressed={has(p)} className={has(p) ? 'on' : ''} onClick={() => togglePreset(p)} title={has(p) ? 'আবার চাপলে সরে যাবে' : p[1]}>{has(p) ? '✓' : '+'} {p[0]}</button>)}</div>
+      <MoreChips items={presets} isOn={has} onToggle={togglePreset} label={(p) => p[0]} title={(p) => (has(p) ? 'আবার চাপলে সরে যাবে' : p[1])} />
     </div>
   )
 }
@@ -263,6 +264,8 @@ export function ComplaintBox({ value, onChange }) {
         onAdd={(picked) => { onChange(numbered(mergeItems(complaintItems(latest.current), picked))); setSuggest([]); setState('') }}
         onClose={() => { setSuggest([]); setState('') }} />}
 
+      <MoreChips items={CC_PRESETS} isOn={(p) => items.includes(p)} limit={10}
+        onToggle={(p) => onChange(numbered(items.includes(p) ? items.filter((x) => x !== p) : [...items, p]))} />
       {items.length > 0 ? (
         <ol className="cc-list">
           {items.map((t, i) => (
@@ -337,4 +340,24 @@ export function BanglishLine({ onAdd, kind = 'note', placeholder = 'Banglish e l
       {text && <div className="cc-preview">{shown}</div>}
     </div>
   )
+}
+
+/* ---------- One-tap chips: first few shown, the rest behind "আরও" ---------- */
+export function MoreChips({ items, isOn, onToggle, label = (x) => x, title, limit = 12 }) {
+  const [all, setAll] = useState(false)
+  // Chips already chosen always stay visible, even when they are in the hidden part.
+  const shown = all ? items : items.filter((x, i) => i < limit || isOn(x))
+  return (
+    <div className="rxt-presets">
+      {shown.map((x) => <button key={label(x)} type="button" aria-pressed={isOn(x)} className={isOn(x) ? 'on' : ''} title={title?.(x)} onClick={() => onToggle(x)}>{isOn(x) ? '✓' : '+'} {label(x)}</button>)}
+      {items.length > limit && <button type="button" className="more" onClick={() => setAll(!all)}>{all ? 'কম দেখুন' : `আরও ${toBn(items.length - limit)}টা…`}</button>}
+    </div>
+  )
+}
+
+// Lines of a plain text field as one-tap chips (O/E, P/M/H, treatment plan).
+export function LineChips({ presets, value, onChange, limit = 12 }) {
+  const lines = String(value || '').split('\n').map((x) => x.trim()).filter(Boolean)
+  const on = (p) => lines.includes(p)
+  return <MoreChips items={presets} limit={limit} isOn={on} onToggle={(p) => onChange((on(p) ? lines.filter((x) => x !== p) : [...lines, p]).join('\n'))} />
 }

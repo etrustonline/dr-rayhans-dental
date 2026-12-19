@@ -351,7 +351,7 @@ const remote = {
   async unseenReports() {
     return check(await supabase.from('test_reports').select('id, test_name, created_at, source, ai_kind, patient:patients(id, code, name)').is('reviewed_at', null).order('created_at', { ascending: false }).limit(30))
   },
-  async reviewReport(id, done, note = null) { return check(await supabase.rpc('report_review', { p_id: id, p_done: done, p_note: note })) },
+  async reviewReport(id, done, note = null, marks = null) { return check(await supabase.rpc('report_review', { p_id: id, p_done: done, p_note: note, p_marks: marks })) },
   async analyzeReport(id, force = false) {
     const { data, error } = await supabase.functions.invoke('report-ai', { body: { id, force } })
     if (error) throw new Error(error.context?.status === 503 ? 'NOT_CONFIGURED' : error.context?.status === 429 ? 'RATE_LIMIT' : await fnError(error))
@@ -730,9 +730,9 @@ const local = {
     const d = load()
     return wait((d.reports || []).filter((r) => !r.reviewed_at).map((r) => ({ id: r.id, test_name: r.test_name, created_at: r.created_at, source: r.source, ai_kind: r.ai_kind, patient: d.patients.find((p) => p.id === r.patient_id) })))
   },
-  async reviewReport(id, done, note = null) {
+  async reviewReport(id, done, note = null, marks = null) {
     const d = load(); const r = (d.reports || []).find((x) => x.id === id)
-    Object.assign(r, { reviewed_at: done ? nowIso() : null, reviewed_by: done ? 'demo' : null, doctor_note: note ?? r.doctor_note ?? '', seen_at: r.seen_at || nowIso() }); save(); return wait(r)
+    Object.assign(r, { reviewed_at: done ? nowIso() : null, reviewed_by: done ? 'demo' : null, doctor_note: note ?? r.doctor_note ?? '', doctor_marks: marks ?? r.doctor_marks ?? {}, seen_at: r.seen_at || nowIso() }); save(); return wait(r)
   },
   // Demo: no AI here, so a clearly marked sample draft shows what the doctor will see on the real site.
   async analyzeReport(id) {

@@ -3,6 +3,7 @@ alter table public.test_reports
   add column if not exists reviewed_at timestamptz,
   add column if not exists reviewed_by uuid,
   add column if not exists doctor_note text not null default '' check (length(doctor_note) <= 2000),
+  add column if not exists doctor_marks jsonb not null default '{}'::jsonb,
   add column if not exists ai_kind text check (ai_kind in ('lab', 'xray', 'other', 'unreadable')),
   add column if not exists ai_summary text,
   add column if not exists ai_findings jsonb,
@@ -17,7 +18,7 @@ create or replace function public.test_reports_guard()
 returns trigger language plpgsql security definer set search_path = public as $$
 begin
   if auth.uid() is null then return new; end if;
-  if (new.reviewed_at, new.reviewed_by, new.doctor_note) is distinct from (old.reviewed_at, old.reviewed_by, old.doctor_note)
+  if (new.reviewed_at, new.reviewed_by, new.doctor_note, new.doctor_marks) is distinct from (old.reviewed_at, old.reviewed_by, old.doctor_note, old.doctor_marks)
      and not public.is_doctor() then
     raise exception 'NOT_DOCTOR';
   end if;
@@ -31,27 +32,30 @@ revoke execute on function public.test_reports_guard() from public, anon, authen
 drop trigger if exists test_reports_guard on public.test_reports;
 create trigger test_reports_guard before update on public.test_reports for each row execute function public.test_reports_guard();
 
--- The doctor ticks (or unticks) a report as seen, with an optional note.
-create or replace function public.report_review(p_id uuid, p_done boolean, p_note text default null)
+-- The doctor ticks (or unticks) a report as seen, with an optional note and one-tap results
+-- per test value, e.g. {"RBS": "high", "Hb": "normal", "HBsAg": "neg", "OPG X-ray": "problem"}.
+create or replace function public.report_review(p_id uuid, p_done boolean, p_note text default null, p_marks jsonb default null)
 returns json language plpgsql security definer set search_path = public as $$
 declare v public.test_reports;
 begin
   if not public.is_doctor() then raise exception 'NOT_DOCTOR'; end if;
+  if p_marks is not null and (jsonb_typeof(p_marks) <> 'object' or length(p_marks::text) > 4000) then raise exception 'BAD_MARKS'; end if;
   update public.test_reports
      set reviewed_at = case when p_done then now() end,
          reviewed_by = case when p_done then auth.uid() end,
          doctor_note = coalesce(left(p_note, 2000), doctor_note),
+         doctor_marks = coalesce(p_marks, doctor_marks),
          seen_at = coalesce(seen_at, now())
    where id = p_id returning * into v;
   if v.id is null then raise exception 'NOT_FOUND'; end if;
-  return json_build_object('id', v.id, 'reviewed_at', v.reviewed_at, 'doctor_note', v.doctor_note);
+  return json_build_object('id', v.id, 'reviewed_at', v.reviewed_at, 'doctor_note', v.doctor_note, 'doctor_marks', v.doctor_marks);
 end $$;
-revoke execute on function public.report_review(uuid, boolean, text) from public, anon;
-grant execute on function public.report_review(uuid, boolean, text) to authenticated;
+revoke execute on function public.report_review(uuid, boolean, text, jsonb) from public, anon;
+grant execute on function public.report_review(uuid, boolean, text, jsonb) to authenticated;
 
 -- Changes to the tick show in the change log too.
 drop trigger if exists audit_test_reports on public.test_reports;
-create trigger audit_test_reports after insert or delete or update of reviewed_at, doctor_note, test_name on public.test_reports
+create trigger audit_test_reports after insert or delete or update of reviewed_at, doctor_note, doctor_marks, test_name on public.test_reports
   for each row execute function public.audit_row();
 
 -- The patient's page shows "ডাক্তার দেখেছেন ✓" (never the AI draft or the doctor's note).
