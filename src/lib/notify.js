@@ -1,5 +1,5 @@
 import emailjs from '@emailjs/browser'
-import { CONFIG, DEMO, portalLink } from './config'
+import { CONFIG, DEMO, patientLink } from './config'
 import { CLINIC } from './clinic'
 import { fmtDate, fmtTime, waNumber } from './slots'
 import { db } from './db'
@@ -37,7 +37,7 @@ export async function sendRxEmail(rx, patient) {
     patient_code: patient.code,
     rx_code: rx.code,
     rx_date: fmtDate(rx.visit_date, 'en'),
-    portal_link: portalLink(patient.code),
+    portal_link: patientLink(patient),
     clinic_name: CLINIC.name,
     clinic_phone: CLINIC.phones.join(', '),
   }, { publicKey: ej.publicKey })
@@ -50,5 +50,5 @@ export function waLink(phone, text) {
 }
 
 export function rxWhatsAppText(rx, patient) {
-  return `আসসালামু আলাইকুম ${patient.name},\n${CLINIC.name} থেকে আপনার প্রেসক্রিপশন (${rx.code}, ${fmtDate(rx.visit_date, 'bn')})।\n\nপেশেন্ট আইডি: ${patient.code}\nঅনলাইনে দেখুন ও ডাউনলোড করুন: ${portalLink(patient.code)}\n(আইডি ও আপনার মোবাইল নম্বর দিয়ে খুলবে)\n\n${CLINIC.taglineBn}\n${CLINIC.phones[0]}`
+  return `আসসালামু আলাইকুম ${patient.name},\n${CLINIC.name} থেকে আপনার প্রেসক্রিপশন (${rx.code}, ${fmtDate(rx.visit_date, 'bn')})।\n\nপেশেন্ট আইডি: ${patient.code}\nঅনলাইনে প্রেসক্রিপশন ও টেস্ট রিপোর্ট: ${patientLink(patient)}\n(খুলতে আপনার মোবাইল নম্বরের শেষ ৪ অঙ্ক লাগবে)\n\n${CLINIC.taglineBn}\n${CLINIC.phones[0]}`
 }

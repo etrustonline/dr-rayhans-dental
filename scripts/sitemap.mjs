@@ -4,7 +4,7 @@ import { PROBLEMS, SERVICES } from '../src/site/content.js'
 
 const SITE = 'https://drrayhansdental.e-trust.online'
 const today = new Date().toISOString().slice(0, 10)
-const paths = ['/', '/services', '/problems', '/doctors', '/kids', '/stories', '/contact', '/book', '/queue', '/portal',
+const paths = ['/', '/services', '/problems', '/doctors', '/kids', '/stories', '/contact', '/book', '/queue', '/portal', '/my-booking', '/privacy',
   ...SERVICES.map((s) => `/services/${s.slug}`), ...PROBLEMS.map((p) => `/problems/${p.slug}`)]
 const xml = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">

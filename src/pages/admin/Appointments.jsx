@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
+import { useRole } from './role'
 import { db, RESERVED_NAME } from '../../lib/db'
 import { CLINIC, SERVICE_LABELS } from '../../lib/clinic'
 import { fmtDate, fmtTime, mergeSettingsSafe, parseYmd, slotsForDate, todayYmd, ymd } from '../../lib/slots'
@@ -10,7 +11,18 @@ import { Spinner, Toast } from '../../components/ui'
 const STATUSES = ['pending', 'confirmed', 'serving', 'completed', 'no-show', 'cancelled']
 const STATUS_BN = { pending: 'নতুন', confirmed: 'কনফার্মড', serving: 'চেম্বারে (চলছে)', completed: 'হয়ে গেছে', 'no-show': 'আসেননি', cancelled: 'বাতিল' }
 
+// Find or create the patient record for a booking (matched by mobile number).
+export async function linkPatient(a) {
+  if (a.patient_id) return { pid: a.patient_id, msg: '' }
+  const phone = a.phone && a.phone !== '—' ? a.phone : ''
+  const existing = phone ? await db.findPatientByPhone(phone) : null
+  const p = existing || await db.savePatient({ name: a.name, phone, email: a.email || '', age: a.age ?? null, sex: '', address: a.address || '', blood_group: '', medical_history: '', notes: '' })
+  await db.updateAppointment(a.id, { patient_id: p.id })
+  return { pid: p.id, msg: existing ? `Linked to ${existing.code}` : `New patient ${p.code} created` }
+}
+
 export default function Appointments() {
+  const role = useRole()
   const nav = useNavigate()
   const [range, setRange] = useState('upcoming')
   const [day, setDay] = useState(todayYmd())
@@ -40,15 +52,9 @@ export default function Appointments() {
   }
 
   const openPatient = async (a, thenRx) => {
-    let pid = a.patient_id
-    if (!pid) {
-      const existing = await db.findPatientByPhone(a.phone)
-      const p = existing || await db.savePatient({ name: a.name, phone: a.phone, email: a.email || '', age: a.age ?? null, sex: '', address: a.address || '', blood_group: '', medical_history: '', notes: '' })
-      pid = p.id
-      await db.updateAppointment(a.id, { patient_id: pid })
-      setMsg(existing ? `Linked to ${existing.code}` : `New patient ${p.code} created`)
-    }
-    nav(thenRx ? `/admin/rx/new?patient=${pid}` : `/admin/patients/${pid}`)
+    const { pid, msg: note } = await linkPatient(a)
+    if (note) setMsg(note)
+    nav(thenRx && role === 'doctor' ? `/admin/rx/new?patient=${pid}` : `/admin/patients/${pid}`)
   }
 
   const reminder = (a) => `আসসালামু আলাইকুম ${a.name},\n${CLINIC.name}-এ আপনার অ্যাপয়েন্টমেন্ট (${a.code}) ${fmtDate(a.appt_date, 'bn')}, ${fmtTime(a.appt_time, 'bn')}।\nঅনুগ্রহ করে ১০ মিনিট আগে আসুন।\n${CLINIC.phones[0]}`
@@ -60,6 +66,7 @@ export default function Appointments() {
         <h1 className="admin-h1">Appointments</h1>
         <button className="btn btn-primary btn-sm" onClick={() => setReserve(!reserve)}><Icon name="plus" size={16} /> স্লট আটকান / ফোনে বুকিং</button>
       </div>
+      <Link to="/admin/line" className="line-promo"><Icon name="next" size={18} /> <span><b>আজকের লাইন চালান</b> · "পরের রোগী ডাকুন" বাটন, সরাসরি আসা রোগী, দেরি, TV স্ক্রিন</span> <Icon name="arrow" size={16} /></Link>
       {reserve && <ReservePanel onDone={(text) => { setMsg(text); load() }} onClose={() => setReserve(false)} />}
       <div className="toolbar">
         {[['upcoming', 'Upcoming'], ['week', 'Next 7 days'], ['day', 'Pick a day'], ['past', 'Past']].map(([k, l]) => (

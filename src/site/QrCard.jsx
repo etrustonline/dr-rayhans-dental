@@ -1,19 +1,19 @@
 import { useEffect, useRef, useState } from 'react'
 import QRCode from 'qrcode'
-import { portalLink } from '../lib/config'
+import { patientLink } from '../lib/config'
 import { useLang } from '../lib/i18n'
 import { LOGO_SRC } from '../components/ui'
 import { SIcon } from './kit'
 
-// The patient's permanent card: the QR holds only a link with the patient ID.
-// Opening it still needs the mobile number (portal) or a staff login (admin).
+// The patient's permanent card: the QR holds their private link (/p/<random token>).
+// Opening it still needs the last 4 digits of their mobile, or a staff login (admin).
 export default function QrCard({ patient, actions = true }) {
   const { lang } = useLang()
   const [src, setSrc] = useState('')
   const card = useRef(null)
   useEffect(() => {
-    QRCode.toDataURL(portalLink(patient.code), { margin: 0, width: 240, color: { dark: '#0f1e3d', light: '#ffffff' } }).then(setSrc).catch(() => setSrc(''))
-  }, [patient.code])
+    QRCode.toDataURL(patientLink(patient), { margin: 0, width: 240, color: { dark: '#0f1e3d', light: '#ffffff' } }).then(setSrc).catch(() => setSrc(''))
+  }, [patient.code, patient.qr_token]) // eslint-disable-line react-hooks/exhaustive-deps
   const phone = String(patient.phone || '').replace(/^\+?880/, '0')
   const masked = phone.length > 6 ? `${phone.slice(0, 5)}-XXX${phone.slice(-3)}` : phone
   const download = async () => {
@@ -45,7 +45,7 @@ export default function QrCard({ patient, actions = true }) {
       {actions && (
         <div className="flex flex-wrap justify-center gap-2">
           <button type="button" onClick={download} className="s-btn s-btn-ghost !min-h-10 text-sm"><SIcon name="arrow" size={16} />{lang === 'bn' ? 'কার্ড ডাউনলোড' : 'Download card'}</button>
-          <a href={`https://wa.me/?text=${encodeURIComponent(`${patient.code} — ${portalLink(patient.code)}`)}`} target="_blank" rel="noreferrer" className="s-btn !min-h-10 bg-[#11804a] text-sm !text-white"><SIcon name="wa" size={16} />WhatsApp</a>
+          <a href={`https://wa.me/?text=${encodeURIComponent(`${patient.name} · ${patient.code}\n${patientLink(patient)}\n(খুলতে মোবাইল নম্বরের শেষ ৪ অঙ্ক লাগবে)`)}`} target="_blank" rel="noreferrer" className="s-btn !min-h-10 bg-[#11804a] text-sm !text-white"><SIcon name="wa" size={16} />WhatsApp</a>
         </div>
       )}
     </div>

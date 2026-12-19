@@ -4,5 +4,4 @@ dist
 .env.local
 .DS_Store
 supabase/.temp
-public/img/
 public/sitemap.xml

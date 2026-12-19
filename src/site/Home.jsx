@@ -6,7 +6,6 @@ import 'swiper/css'
 import 'swiper/css/pagination'
 import { useLang } from '../lib/i18n'
 import { CLINIC, DOCTORS, PHOTOS } from '../lib/clinic'
-import { db } from '../lib/db'
 import { BeforeAfter } from '../components/ui'
 import { CtaBand, Kicker, Photo, SectionHead, SIcon } from './kit'
 import { HOME_FAQ, PROBLEMS, SERVICES, L } from './content'
@@ -83,6 +82,7 @@ function Hero() {
                   <p className="m-0 max-w-[540px] text-lg text-ink2">{L(s.s, lang)}</p>
                   <div className="flex flex-wrap gap-3">
                     <Link to="/book" className="s-btn s-btn-primary !min-h-[52px] text-[17px]"><SIcon name="calendar" size={20} />{lang === 'bn' ? 'অনলাইনে সিরিয়াল নিন' : 'Book online'}</Link>
+                    <Link to="/queue" className="s-btn s-btn-ghost !min-h-[52px] text-[17px]"><SIcon name="users" size={20} />{lang === 'bn' ? 'আজকের সিরিয়াল দেখুন' : "Today's queue"}</Link>
                     <a href={`tel:${CLINIC.phones[0].replace(/[^\d+]/g, '')}`} className="s-btn s-btn-ghost !min-h-[52px] text-[17px]"><SIcon name="phone" size={20} />{lang === 'bn' ? 'কল করুন' : 'Call us'}</a>
                   </div>
                 </div>
@@ -242,7 +242,8 @@ function Kids() {
 function Stories() {
   const { lang } = useLang()
   const [items, setItems] = useState(null)
-  useEffect(() => { db.listStories().then((s) => setItems((s || []).slice(0, 3))).catch(() => setItems([])) }, [])
+  // The database client loads only when this section needs it, keeping the first page light.
+  useEffect(() => { import('../lib/db').then(({ db }) => db.listStories()).then((s) => setItems((s || []).slice(0, 3))).catch(() => setItems([])) }, [])
   return (
     <section className="bg-bg">
       <div className="s-wrap flex flex-col gap-8 py-20">

@@ -1,5 +1,7 @@
 User-agent: *
 Allow: /
 Disallow: /admin
+Disallow: /tv
+Disallow: /p/
 
 Sitemap: https://drrayhansdental.e-trust.online/sitemap.xml

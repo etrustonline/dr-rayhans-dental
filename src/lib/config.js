@@ -21,4 +21,6 @@ function siteBase() {
   if (CONFIG.siteUrl) return CONFIG.siteUrl.replace(/\/$/, '')
   return window.location.origin
 }
-export const portalLink = (code) => `${siteBase()}/portal?id=${encodeURIComponent(code || '')}`
+// The patient's own page. With the patient's QR token it is their permanent private link
+// (opened with the last 4 digits of their mobile); otherwise the older ID + mobile page.
+export const patientLink = (p) => (p?.qr_token ? `${siteBase()}/p/${p.qr_token}` : `${siteBase()}/portal?id=${encodeURIComponent(p?.code || '')}`)

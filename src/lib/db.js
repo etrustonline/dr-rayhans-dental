@@ -5,6 +5,7 @@ import { createClient } from '@supabase/supabase-js'
 import { CONFIG, DEMO } from './config'
 import { DEFAULT_SETTINGS, normalizePhone, todayYmd } from './slots'
 import { SAMPLE_STORIES } from './samples'
+import { orderRows, queueState, slotMin } from './queue'
 
 // Read before the client starts: the client clears the recovery token from the URL.
 const RECOVERY_LINK = typeof window !== 'undefined' && /type=recovery/.test(window.location.hash)
@@ -25,12 +26,12 @@ function authMessage(error) {
 }
 
 export const RESERVED_NAME = 'ডাক্তারের জন্য সংরক্ষিত'
-const queueState = (st) => (st === 'serving' ? 'serving' : st === 'completed' ? 'done' : st === 'no-show' ? 'absent' : 'waiting')
-const queueRows = (list) => list.filter((a) => a.status !== 'cancelled' && a.name !== RESERVED_NAME)
-  .sort((x, y) => (x.appt_time + x.created_at).localeCompare(y.appt_time + y.created_at)).map((a, i) => ({ serial: i + 1, a }))
+const inLine = (list) => orderRows(list.filter((a) => a.status !== 'cancelled' && a.name !== RESERVED_NAME))
+const ACTIVE = ['pending', 'confirmed', 'serving']
 
 const mergeSettings = (s) => ({ ...DEFAULT_SETTINGS, ...(s || {}) })
 const last10 = (p) => String(p || '').replace(/\D/g, '').slice(-10)
+const fromMinutes = (m) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`
 
 /* ------------------------------------------------------------------ */
 /* Supabase backend                                                    */
@@ -38,6 +39,23 @@ const last10 = (p) => String(p || '').replace(/\D/g, '').slice(-10)
 function check({ data, error }) {
   if (error) throw new Error(error.message)
   return data
+}
+
+// Readable message from a failed server-function call.
+async function fnError(error) {
+  try { const j = await error.context?.json?.(); if (j?.error) return j.error } catch { /* keep message */ }
+  return error.message
+}
+const rpcErr = ({ data, error }) => {
+  if (error) { const m = error.message.match(/SLOT_TAKEN|NEEDS_LONGER|NOT_FOUND|NOT_CHANGEABLE|RATE_LIMIT|INVALID_[A-Z]+|CLOSED_DAY|PAST_TIME/); throw new Error(m ? m[0] : error.message) }
+  return data
+}
+// Reports: photos are shrunk to ~1800 px JPEG before upload (keeps text readable, saves space); PDFs go as they are.
+async function reportFile(file) {
+  if (file.type === 'application/pdf') { if (file.size > 10 * 1024 * 1024) throw new Error('TOO_BIG'); return file }
+  if (!/^image\//.test(file.type)) throw new Error('BAD_TYPE')
+  const blob = await compressImage(file, 1800)
+  return new File([blob], 'report.jpg', { type: 'image/jpeg' })
 }
 
 const remote = {
@@ -60,7 +78,7 @@ const remote = {
       p_age: Number(a.age), p_address: a.address,
     })
     if (error) {
-      const m = error.message.match(/SLOT_TAKEN|INVALID_[A-Z]+|CLOSED_DAY|PAST_TIME|TOO_MANY_BOOKINGS/)
+      const m = error.message.match(/SLOT_TAKEN|NEEDS_LONGER|INVALID_[A-Z]+|CLOSED_DAY|PAST_TIME|TOO_MANY_BOOKINGS/)
       throw new Error(m ? m[0] : error.message)
     }
     return data
@@ -152,15 +170,22 @@ const remote = {
     check(await supabase.storage.from('media').upload(path, blob, { contentType: 'image/jpeg', upsert: false }))
     return supabase.storage.from('media').getPublicUrl(path).data.publicUrl
   },
-  async portalLookup(code, phone) {
-    const { data, error } = await supabase.rpc('portal_lookup', { p_code: code.trim().toUpperCase(), p_phone: phone })
+  async portalLookup(code, phone) { return remote.patientPortal({ code, digits: phone }) },
+  // Public: today's line for the queue page, TV screen and site strip (no age, address or full number).
+  async queueBoard() {
+    const { data, error } = await supabase.rpc('queue_board')
     if (error) throw new Error(error.message)
     return data
   },
-  async todayQueue() {
-    const { data, error } = await supabase.rpc('today_queue')
-    if (error) throw new Error(error.message)
-    return data || []
+  async queueDay(day) { return check(await supabase.from('queue_days').select('*').eq('day', day).maybeSingle()) },
+  async queueNext(absent = false) { return check(await supabase.rpc('queue_next', { p_absent: absent })) },
+  async queueRecall() { check(await supabase.rpc('queue_recall')) },
+  async queueMoreTime(minutes) { return check(await supabase.rpc('queue_more_time', { p_minutes: minutes })) },
+  async queueMove(id, dir) { check(await supabase.rpc('queue_move', { p_id: id, p_dir: dir })) },
+  async addWalkIn({ name, phone = '', note = '' }) {
+    const { data, error } = await supabase.rpc('queue_add_walkin', { p_name: name, p_phone: phone ? normalizePhone(phone) : '', p_note: note })
+    if (error) { const m = error.message.match(/INVALID_[A-Z]+/); throw new Error(m ? m[0] : error.message) }
+    return data
   },
   async mySerial(phone) {
     const { data, error } = await supabase.rpc('my_serial', { p_phone: normalizePhone(phone) })
@@ -242,6 +267,79 @@ const remote = {
     return out
   },
   // ---- auth
+  // ---- roles: doctor (everything) or reception (no prescription/medicine/settings writes)
+  async myRole() {
+    const { data } = await supabase.auth.getSession()
+    if (!data.session) return null
+    const row = check(await supabase.from('staff').select('role').eq('user_id', data.session.user.id).maybeSingle())
+    return row?.role || null
+  },
+  async staffAdmin(action, payload = {}) {
+    const { data, error } = await supabase.functions.invoke('staff-admin', { body: { action, origin: window.location.origin, ...payload } })
+    if (error) throw new Error(await fnError(error))
+    return data
+  },
+  async listAudit({ limit = 200, table = '' } = {}) {
+    let q = supabase.from('audit_log').select('*').order('id', { ascending: false }).limit(limit)
+    if (table) q = q.eq('table_name', table)
+    return check(await q)
+  },
+  // ---- the patient's own page (QR link + last 4 digits, or ID + mobile), through the patient-portal function
+  async patientPortal({ token = '', code = '', digits = '' }) {
+    const { data, error } = await supabase.functions.invoke('patient-portal', { body: { token, code: code.trim().toUpperCase(), digits } })
+    if (error) {
+      const status = error.context?.status
+      if (status === 404) return null
+      throw new Error(status === 429 ? 'RATE_LIMIT' : await fnError(error))
+    }
+    return data
+  },
+  async uploadReportAsPatient({ token = '', code = '', digits = '', file, testName = '', prescriptionId = '', note = '' }) {
+    const f = await reportFile(file)
+    const form = new FormData()
+    Object.entries({ token, code, digits, test_name: testName, prescription_id: prescriptionId || '', note }).forEach(([k, v]) => form.append(k, v))
+    form.append('file', f, f.name)
+    const { error } = await supabase.functions.invoke('patient-portal', { body: form })
+    if (error) throw new Error(error.context?.status === 429 ? 'RATE_LIMIT' : await fnError(error))
+    return true
+  },
+  // ---- test reports (staff)
+  async listReports(patientId) {
+    const rows = check(await supabase.from('test_reports').select('*').eq('patient_id', patientId).order('created_at', { ascending: false }))
+    if (!rows.length) return rows
+    const { data } = await supabase.storage.from('reports').createSignedUrls(rows.map((r) => r.file_path), 3600)
+    const byPath = new Map((data || []).map((x) => [x.path, x.signedUrl]))
+    return rows.map((r) => ({ ...r, url: byPath.get(r.file_path) || null }))
+  },
+  async uploadReport({ patientId, file, testName = '', prescriptionId = null, note = '' }) {
+    const f = await reportFile(file)
+    const ext = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'application/pdf': 'pdf' }[f.type]
+    if (!ext) throw new Error('BAD_TYPE')
+    const path = `${patientId}/${crypto.randomUUID()}.${ext}`
+    check(await supabase.storage.from('reports').upload(path, f, { contentType: f.type, upsert: false }))
+    return check(await supabase.from('test_reports').insert({ patient_id: patientId, prescription_id: prescriptionId || null, test_name: testName.slice(0, 120), note, file_path: path, mime: f.type, size_bytes: f.size, source: 'staff' }).select().single())
+  },
+  async deleteReport(r) {
+    check(await supabase.from('test_reports').delete().eq('id', r.id))
+    await supabase.storage.from('reports').remove([r.file_path])
+  },
+  async markReportsSeen(patientId) {
+    check(await supabase.from('test_reports').update({ seen_at: new Date().toISOString() }).eq('patient_id', patientId).is('seen_at', null).eq('source', 'patient'))
+  },
+  async unseenReports() {
+    return check(await supabase.from('test_reports').select('id, test_name, created_at, patient:patients(id, code, name)').eq('source', 'patient').is('seen_at', null).order('created_at', { ascending: false }).limit(20))
+  },
+  async patientNewQr(id) { return check(await supabase.rpc('patient_new_qr', { p_id: id })) },
+  async getPatientByToken(token) { return check(await supabase.from('patients').select('*').eq('qr_token', token).maybeSingle()) },
+  // ---- patients managing their own booking (booking number + mobile)
+  async myBooking(code, phone) { return rpcErr(await supabase.rpc('my_booking', { p_code: code.trim().toUpperCase(), p_phone: normalizePhone(phone) })) },
+  async cancelBooking(code, phone) { return rpcErr(await supabase.rpc('cancel_booking', { p_code: code.trim().toUpperCase(), p_phone: normalizePhone(phone) })) },
+  async rescheduleBooking(code, phone, date, time) {
+    return rpcErr(await supabase.rpc('reschedule_booking', { p_code: code.trim().toUpperCase(), p_phone: normalizePhone(phone), p_date: date, p_time: time }))
+  },
+  // ---- follow-ups: next visit due or missed, not yet booked
+  async followups(days = 3) { return check(await supabase.rpc('followups', { p_days: days })) },
+  async logFollowupCall(row) { return check(await supabase.from('followup_calls').insert(row).select().single()) },
   async signIn(email, password) {
     const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password })
     if (error) throw new Error(authMessage(error))
@@ -277,6 +375,8 @@ const KEY = 'drd_demo_v1'
 let mem = null
 const uid = () => (crypto.randomUUID ? crypto.randomUUID() : String(Date.now() + Math.random()))
 const nowIso = () => new Date().toISOString()
+const newToken = () => uid().replace(/-/g, '')
+const ensureTokens = (d) => { let changed = false; d.patients.forEach((p) => { if (!p.qr_token) { p.qr_token = newToken(); changed = true } }); if (changed) save() }
 
 function seed() {
   const today = todayYmd()
@@ -311,6 +411,7 @@ function load() {
   if (mem) return mem
   try { mem = JSON.parse(localStorage.getItem(KEY)) } catch { mem = null }
   if (!mem) { mem = seed(); save() }
+  ensureTokens(mem)
   return mem
 }
 function save() {
@@ -334,7 +435,12 @@ const local = {
   async getSettings() { return wait(mergeSettings(load().settings)) },
   async saveSettings(s) { load().settings = s; save(); return wait(s) },
   async getBookedSlots(date) {
-    return wait(load().appointments.filter((a) => a.appt_date === date && a.status !== 'cancelled').map((a) => a.appt_time))
+    const slot = mergeSettings(load().settings).slotMinutes
+    const out = new Set()
+    for (const a of load().appointments.filter((x) => x.appt_date === date && x.status !== 'cancelled' && !x.walk_in)) {
+      for (let m = 0; m < Math.max(a.duration_min || slot, slot); m += slot) out.add(fromMinutes(slotMin(a.appt_time) + m))
+    }
+    return wait([...out])
   },
   async reserveSlots(date, times, { name = '', phone = '', note = '' } = {}) {
     const d = load(); const done = [], taken = []
@@ -347,12 +453,19 @@ const local = {
   },
   async bookAppointment(a) {
     const d = load()
-    if (d.appointments.some((x) => x.appt_date === a.date && x.appt_time === a.time && x.status !== 'cancelled')) throw new Error('SLOT_TAKEN')
+    const st = mergeSettings(d.settings), slot = st.slotMinutes
+    const dur = Math.max(slot, Number(st.serviceMinutes?.[a.service]) || slot)
+    const t = slotMin(a.time)
+    const held = d.appointments.filter((x) => x.appt_date === a.date && x.status !== 'cancelled' && !x.walk_in)
+      .map((x) => [slotMin(x.appt_time), slotMin(x.appt_time) + (x.duration_min || slot)])
+    if (held.some(([s0, e0]) => s0 <= t && e0 > t)) throw new Error('SLOT_TAKEN')
+    const session = st.sessions.find((x) => x.enabled && t >= slotMin(x.start) && t + slot <= slotMin(x.end))
+    if (!session || t + dur > slotMin(session.end) || held.some(([s0, e0]) => s0 < t + dur && e0 > t)) throw new Error('NEEDS_LONGER')
     const phone = normalizePhone(a.phone)
     const pt = d.patients.find((p) => last10(p.phone) === last10(phone))
-    const row = { id: uid(), code: nextCode('appt', 'AP'), patient_id: pt?.id || null, name: a.name, phone, email: a.email || '', age: Number(a.age) || null, address: a.address || '', appt_date: a.date, appt_time: a.time, service: a.service || '', note: a.note || '', status: 'pending', created_at: nowIso() }
+    const row = { id: uid(), code: nextCode('appt', 'AP'), patient_id: pt?.id || null, name: a.name, phone, email: a.email || '', age: Number(a.age) || null, address: a.address || '', appt_date: a.date, appt_time: a.time, service: a.service || '', note: a.note || '', status: 'pending', duration_min: dur > slot ? dur : null, created_at: nowIso() }
     d.appointments.push(row); save()
-    return wait({ code: row.code, date: row.appt_date, time: row.appt_time, patient_code: pt?.code || null })
+    return wait({ code: row.code, date: row.appt_date, time: row.appt_time, patient_code: pt?.code || null, minutes: dur })
   },
   async listBilling(patientId) {
     const d = load(); d.bills ||= []; d.installments ||= []; d.payments ||= []
@@ -387,30 +500,75 @@ const local = {
     await new Promise((r) => setTimeout(r, 900))
     return { problems: ['নিচের বাঁ দিকের মাড়ির দাঁতে ৩ দিন ধরে ব্যথা', 'ঠান্ডা পানি খেলে শিরশির করে', 'রাতে ব্যথা বাড়ে, ঘুমাতে কষ্ট হয়'], transcript: '(ডেমো) রোগী বলেছেন: তিন দিন ধরে নিচের বাঁ দিকে ব্যথা, ঠান্ডা লাগলে শিরশির করে, রাতে ব্যথা বেশি।' }
   },
-  async todayQueue() {
-    const today = todayYmd()
-    return wait(queueRows(load().appointments.filter((a) => a.appt_date === today)).map(({ serial, a }) => ({
-      serial, name: a.name, phone_end: /\d{3}$/.test(a.phone) ? a.phone.slice(-3) : '', time: a.appt_time, state: queueState(a.status),
-    })))
+  async queueBoard() {
+    mem = null // re-read storage: in the demo, the TV tab must see what the reception tab changed
+    const d = load(), day = todayYmd(), q = (d.queueDays ||= {})[day] || {}
+    return wait({
+      day, now: nowIso(), slot: mergeSettings(d.settings).slotMinutes, busy_until: q.busy_until || null, announce_at: q.announce_at || null,
+      items: inLine(d.appointments.filter((a) => a.appt_date === day)).map((a) => ({
+        serial: a.serial, name: a.name, phone_end: /\d{3}$/.test(a.phone) ? a.phone.slice(-3) : '', time: a.appt_time, walk_in: !!a.walk_in,
+        state: queueState(a.status), called_at: a.called_at || null, done_at: a.done_at || null, dur: a.duration_min || null,
+      })),
+    })
   },
   async mySerial(phone) {
     if (!/^1[3-9]\d{8}$/.test(last10(normalizePhone(phone)))) throw new Error('INVALID_PHONE')
     const today = todayYmd(), all = load().appointments.filter((a) => a.appt_date >= today)
     const out = []
     for (const date of [...new Set(all.map((a) => a.appt_date))].sort()) {
-      const rows = queueRows(all.filter((a) => a.appt_date === date))
-      for (const { serial, a } of rows) {
-        if (last10(a.phone) !== last10(normalizePhone(phone)) || !['pending', 'confirmed', 'serving'].includes(a.status)) continue
-        out.push({ code: a.code, date, time: a.appt_time, serial, state: queueState(a.status),
-          ahead: rows.filter((r) => r.serial < serial && ['pending', 'confirmed', 'serving'].includes(r.a.status)).length })
-      }
+      const rows = inLine(all.filter((a) => a.appt_date === date))
+      rows.forEach((a, i) => {
+        if (last10(a.phone) !== last10(normalizePhone(phone)) || !ACTIVE.includes(a.status)) return
+        out.push({ code: a.code, date, time: a.appt_time, serial: a.serial, state: a.status === 'serving' ? 'serving' : 'waiting',
+          ahead: rows.slice(0, i).filter((r) => ACTIVE.includes(r.status)).length })
+      })
     }
     return wait(out)
   },
+  async queueDay(day) { return wait(((load().queueDays ||= {})[day]) || null) },
   async callPatient(id) {
-    const d = load(); const a = d.appointments.find((x) => x.id === id)
-    d.appointments.forEach((x) => { if (x.appt_date === a.appt_date && x.status === 'serving' && x.id !== id) x.status = 'completed' })
-    a.status = 'serving'; save(); return wait(true)
+    const d = load(); const a = d.appointments.find((x) => x.id === id); const now = nowIso()
+    d.appointments.forEach((x) => { if (x.appt_date === a.appt_date && x.status === 'serving' && x.id !== id) { x.status = 'completed'; x.done_at = now } })
+    Object.assign(a, { status: 'serving', called_at: now, done_at: null })
+    Object.assign(((d.queueDays ||= {})[a.appt_date] ||= {}), { busy_until: null, announce_at: now })
+    save(); return wait(true)
+  },
+  async queueNext(absent = false) {
+    const d = load(), day = todayYmd(), now = nowIso()
+    d.appointments.forEach((x) => { if (x.appt_date === day && x.status === 'serving') { x.status = absent ? 'no-show' : 'completed'; x.done_at = now } })
+    const q = ((d.queueDays ||= {})[day] ||= {}); q.busy_until = null
+    const next = inLine(d.appointments.filter((a) => a.appt_date === day)).find((a) => ['pending', 'confirmed'].includes(a.status))
+    if (!next) { save(); return wait(null) }
+    Object.assign(d.appointments.find((x) => x.id === next.id), { status: 'serving', called_at: now, done_at: null })
+    q.announce_at = now; save()
+    return wait({ id: next.id, serial: next.serial, name: next.name })
+  },
+  async queueRecall() { const d = load(); ((d.queueDays ||= {})[todayYmd()] ||= {}).announce_at = nowIso(); save(); return wait(true) },
+  async queueMoreTime(minutes) {
+    const d = load(); const until = minutes ? new Date(Date.now() + minutes * 60000).toISOString() : null
+    ;((d.queueDays ||= {})[todayYmd()] ||= {}).busy_until = until; save(); return wait(until)
+  },
+  async queueMove(id, dir) {
+    const d = load(), day = todayYmd()
+    const rows = inLine(d.appointments.filter((a) => a.appt_date === day)).filter((a) => ['pending', 'confirmed'].includes(a.status))
+    const i = rows.findIndex((a) => a.id === id), j = i + Math.sign(dir)
+    if (i < 0 || j < 0 || j >= rows.length) return wait(true)
+    const keys = rows.map((a) => a.key);
+    [rows[i], rows[j]] = [rows[j], rows[i]]
+    rows.forEach((a, k) => { d.appointments.find((x) => x.id === a.id).queue_key = keys[k] + (k + 1) * 0.001 })
+    save(); return wait(true)
+  },
+  async addWalkIn({ name, phone = '', note = '' }) {
+    if (String(name).trim().length < 2) throw new Error('INVALID_NAME')
+    const ph = phone ? normalizePhone(phone) : ''
+    if (ph && !/^1[3-9]\d{8}$/.test(last10(ph))) throw new Error('INVALID_PHONE')
+    const d = load(), day = todayYmd()
+    const dn = new Date(Date.now() + 6 * 3600e3), hh = String(dn.getUTCHours()).padStart(2, '0'), mm = String(dn.getUTCMinutes()).padStart(2, '0')
+    const pt = ph && d.patients.find((p) => last10(p.phone) === last10(ph))
+    const row = { id: uid(), code: nextCode('appt', 'AP'), patient_id: pt?.id || null, name: name.trim(), phone: ph || '—', email: '', appt_date: day, appt_time: `${hh}:${mm}`,
+      service: '', note: note.trim() || 'সরাসরি এসেছেন', status: 'confirmed', walk_in: true, queue_key: dn.getUTCHours() * 60 + dn.getUTCMinutes() + 0.5, created_at: nowIso() }
+    d.appointments.push(row); save()
+    return wait({ id: row.id, code: row.code, serial: inLine(d.appointments.filter((a) => a.appt_date === day)).find((a) => a.id === row.id).serial })
   },
   async listAppointments({ from, to } = {}) {
     return wait(load().appointments
@@ -431,7 +589,7 @@ const local = {
   async findPatientByPhone(phone) {
     return wait(load().patients.find((p) => last10(p.phone) === last10(phone)) || null)
   },
-  async savePatient(p) { return upsert('patients', { ...p, phone: normalizePhone(p.phone) }, 'patient', 'DRD') },
+  async savePatient(p) { return upsert('patients', { ...p, phone: normalizePhone(p.phone), qr_token: p.qr_token || newToken() }, 'patient', 'DRD') },
   async listCases(patientId) { return wait(load().cases.filter((c) => c.patient_id === patientId)) },
   async saveCase(c) { return upsert('cases', c, 'case', 'CS') },
   async listPrescriptions({ patientId, limit = 100 } = {}) {
@@ -460,19 +618,99 @@ const local = {
     const blob = await compressImage(file, 900)
     return new Promise((res) => { const fr = new FileReader(); fr.onload = () => res(fr.result); fr.readAsDataURL(blob) })
   },
-  async portalLookup(code, phone) {
+  async portalLookup(code, phone) { return local.patientPortal({ code, digits: phone }) },
+  async myRole() { try { return sessionStorage.getItem('drd_demo_auth') === 'reception' ? 'reception' : sessionStorage.getItem('drd_demo_auth') ? 'doctor' : null } catch { return null } },
+  async staffAdmin(action, payload = {}) {
     const d = load()
-    const p = d.patients.find((x) => x.code === code.trim().toUpperCase() && last10(x.phone) === last10(phone))
+    d.staff ||= [{ user_id: 'demo-doctor', name: 'Dr. Rayhan', role: 'doctor', email: 'admin@demo.com', active: true, me: true }, { user_id: 'demo-reception', name: 'Reception', role: 'reception', email: 'reception@demo.com', active: true }]
+    if (action === 'add') {
+      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(payload.email || '')) throw new Error('INVALID_EMAIL')
+      d.staff.push({ user_id: uid(), name: payload.name || '', role: payload.role, email: payload.email, active: true })
+    }
+    if (action === 'update') Object.assign(d.staff.find((x) => x.user_id === payload.user_id), payload)
+    save()
+    return wait(action === 'list' ? { staff: d.staff } : { ok: true, link: action === 'add' || action === 'link' ? `${window.location.origin}/admin#type=recovery&demo=1` : undefined })
+  },
+  async listAudit() { return wait((load().audit || []).slice().reverse()) },
+  async patientPortal({ token = '', code = '', digits = '' }) {
+    const d = load(); ensureTokens(d)
+    const dg = String(digits).replace(/\D/g, '')
+    const p = token ? d.patients.find((x) => x.qr_token === token && dg.length === 4 && last10(x.phone).endsWith(dg))
+      : d.patients.find((x) => x.code === code.trim().toUpperCase() && dg.length >= 10 && last10(x.phone) === dg.slice(-10))
     if (!p) return wait(null)
     return wait({
       patient: p,
       prescriptions: d.prescriptions.filter((r) => r.patient_id === p.id).map((r) => ({ ...r, case: d.cases.find((c) => c.id === r.case_id) || null })),
+      reports: (d.reports || []).filter((r) => r.patient_id === p.id).map((r) => ({ ...r, url: r.data })),
+      review_url: mergeSettings(d.settings).googleReviewUrl || null,
     })
   },
+  async uploadReportAsPatient({ token = '', code = '', digits = '', file, testName = '', prescriptionId = '', note = '' }) {
+    const res = await local.patientPortal({ token, code, digits })
+    if (!res) throw new Error('NOT_FOUND')
+    return local.uploadReport({ patientId: res.patient.id, file, testName, prescriptionId, note, source: 'patient' })
+  },
+  async listReports(patientId) { return wait((load().reports || []).filter((r) => r.patient_id === patientId).map((r) => ({ ...r, url: r.data }))) },
+  async uploadReport({ patientId, file, testName = '', prescriptionId = null, note = '', source = 'staff' }) {
+    const f = await reportFile(file)
+    const data = await new Promise((res) => { const fr = new FileReader(); fr.onload = () => res(fr.result); fr.readAsDataURL(f) })
+    const d = load()
+    const row = { id: uid(), patient_id: patientId, prescription_id: prescriptionId || null, test_name: testName, note, mime: f.type, size_bytes: f.size, source, data, created_at: nowIso(), seen_at: null }
+    ;(d.reports ||= []).unshift(row); save(); return wait(row)
+  },
+  async deleteReport(r) { const d = load(); d.reports = (d.reports || []).filter((x) => x.id !== r.id); save(); return wait(true) },
+  async markReportsSeen(patientId) { const d = load(); (d.reports || []).forEach((r) => { if (r.patient_id === patientId && r.source === 'patient' && !r.seen_at) r.seen_at = nowIso() }); save(); return wait(true) },
+  async unseenReports() {
+    const d = load()
+    return wait((d.reports || []).filter((r) => r.source === 'patient' && !r.seen_at).map((r) => ({ id: r.id, test_name: r.test_name, created_at: r.created_at, patient: d.patients.find((p) => p.id === r.patient_id) })))
+  },
+  async patientNewQr(id) { const d = load(); const p = d.patients.find((x) => x.id === id); p.qr_token = newToken(); save(); return wait(p.qr_token) },
+  async getPatientByToken(token) { const d = load(); ensureTokens(d); return wait(d.patients.find((p) => p.qr_token === token) || null) },
+  async myBooking(code, phone) {
+    const a = load().appointments.find((x) => x.code === code.trim().toUpperCase() && last10(x.phone) === last10(normalizePhone(phone)) && !x.walk_in && x.name !== RESERVED_NAME)
+    if (!a) return wait(null)
+    const start = Date.parse(`${a.appt_date}T${a.appt_time}:00+06:00`)
+    return wait({ code: a.code, name: a.name, date: a.appt_date, time: a.appt_time, service: a.service, status: a.status, changeable: ['pending', 'confirmed'].includes(a.status) && start > Date.now() })
+  },
+  async cancelBooking(code, phone) {
+    const b = await local.myBooking(code, phone)
+    if (!b) throw new Error('NOT_FOUND')
+    if (!b.changeable) throw new Error('NOT_CHANGEABLE')
+    const d = load(); d.appointments.find((x) => x.code === b.code).status = 'cancelled'; save(); return wait(true)
+  },
+  async rescheduleBooking(code, phone, date, time) {
+    const b = await local.myBooking(code, phone)
+    if (!b) throw new Error('NOT_FOUND')
+    if (!b.changeable) throw new Error('NOT_CHANGEABLE')
+    const d = load(); const a = d.appointments.find((x) => x.code === b.code)
+    const old = { ...a }; a.status = 'cancelled'
+    try {
+      await local.bookAppointment({ name: a.name, phone: a.phone, email: a.email, age: a.age, address: a.address, date, time, service: a.service, note: a.note })
+    } catch (e) { Object.assign(a, old); save(); throw e }
+    const made = d.appointments.pop(); d.seq.appt -= 1
+    Object.assign(a, { appt_date: date, appt_time: time, status: 'pending', duration_min: made.duration_min, queue_key: null }); save()
+    return wait({ code: a.code, date, time })
+  },
+  async followups(days = 3) {
+    const d = load(), today = todayYmd(), lim = new Date(Date.parse(today) + days * 864e5).toISOString().slice(0, 10)
+    const out = []
+    for (const p of d.patients) {
+      const r = d.prescriptions.filter((x) => x.patient_id === p.id).sort((x, y) => (y.visit_date + y.created_at).localeCompare(x.visit_date + x.created_at))[0]
+      if (!r?.next_visit || r.next_visit > lim) continue
+      const from = new Date(Date.parse(r.next_visit) - 3 * 864e5).toISOString().slice(0, 10)
+      if (d.appointments.some((a) => a.status !== 'cancelled' && a.appt_date >= from && (a.patient_id === p.id || last10(a.phone) === last10(p.phone)))) continue
+      const last = (d.followupCalls || []).filter((f) => f.patient_id === p.id && f.at > r.created_at).sort((x, y) => y.at.localeCompare(x.at))[0]
+      out.push({ patient_id: p.id, code: p.code, name: p.name, phone: p.phone, prescription_id: r.id, rx_code: r.code, next_visit: r.next_visit,
+        days_late: Math.round((Date.parse(today) - Date.parse(r.next_visit)) / 864e5), last_call: last ? { outcome: last.outcome, note: last.note, at: last.at } : null })
+    }
+    return wait(out.sort((x, y) => x.next_visit.localeCompare(y.next_visit)))
+  },
+  async logFollowupCall(row) { const d = load(); const r = { ...row, id: uid(), at: nowIso() }; (d.followupCalls ||= []).push(r); save(); return wait(r) },
   async sendSms() { /* demo: nothing is sent */ },
   async signIn(email, password) {
-    if (email.trim().toLowerCase() !== 'admin@demo.com' || password !== 'demo1234') throw new Error('ডেমো লগইন: admin@demo.com / demo1234')
-    try { sessionStorage.setItem('drd_demo_auth', '1') } catch { /* storage blocked */ }
+    const who = { 'admin@demo.com': 'doctor', 'reception@demo.com': 'reception' }[email.trim().toLowerCase()]
+    if (!who || password !== 'demo1234') throw new Error('ডেমো লগইন: admin@demo.com (ডাক্তার) বা reception@demo.com (রিসেপশন), পাসওয়ার্ড demo1234')
+    try { sessionStorage.setItem('drd_demo_auth', who) } catch { /* storage blocked */ }
   },
   async requestPasswordReset() { /* demo: nothing is sent */ },
   async setNewPassword() { /* demo: nothing to change */ },
@@ -480,7 +718,7 @@ const local = {
   onPasswordRecovery() { return () => {} },
   async signOut() { try { sessionStorage.removeItem('drd_demo_auth') } catch { /* storage blocked */ } },
   async currentUser() {
-    try { return sessionStorage.getItem('drd_demo_auth') ? { email: 'admin@demo.com' } : null } catch { return null }
+    try { const w = sessionStorage.getItem('drd_demo_auth'); return w ? { email: w === 'reception' ? 'reception@demo.com' : 'admin@demo.com' } : null } catch { return null }
   },
   async listMedicines() { return wait([...(load().medicines || [])]) },
   async saveMedicine(m) {

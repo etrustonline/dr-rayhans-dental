@@ -7,12 +7,16 @@ import { DEMO } from '../../lib/config'
 import { DEFAULT_SETTINGS, fmtDate, fmtTime, todayYmd } from '../../lib/slots'
 import { Icon } from '../../components/Illustrations'
 import { LOGO_SRC, Spinner, Toast } from '../../components/ui'
+import { SERVICE_LABELS } from '../../lib/clinic'
 import Appointments from './Appointments'
 import { PatientDetail, Patients } from './Patients'
 import { RxEditor, RxList, RxView } from './Rx'
 import StoriesAdmin from './StoriesAdmin'
 import Medicines from './Medicines'
 import Dues, { MoneyPanel } from './Billing'
+import Line from './Line'
+import { AuditLog, Followups, NewReportsPanel, StaffPanel } from './Extras'
+import { RoleContext } from './role'
 
 export default function AdminApp() {
   const [user, setUser] = useState(undefined)
@@ -135,18 +139,28 @@ function NewPassword({ onDone }) {
 
 function Shell({ user, onOut }) {
   const [open, setOpen] = useState(false)
+  const [role, setRole] = useState(null)
+  useEffect(() => { db.myRole().then((r) => setRole(r || 'reception')).catch(() => setRole('reception')) }, [])
+  const doctor = role === 'doctor'
   const links = [
     ['', 'grid', 'Dashboard'],
+    ['line', 'next', 'আজকের লাইন'],
     ['appointments', 'cal', 'Appointments'],
     ['patients', 'user', 'Patients'],
     ['scan', 'qr', 'QR Scan'],
+    ['followups', 'phone', 'ফলো-আপ'],
     ['rx', 'rx', 'Prescriptions'],
     ['dues', 'wallet', 'টাকার হিসাব'],
-    ['medicines', 'pill', 'ওষুধের তালিকা'],
-    ['stories', 'image', 'Before / After'],
-    ['settings', 'gear', 'Settings'],
+    ...(doctor ? [
+      ['medicines', 'pill', 'ওষুধের তালিকা'],
+      ['stories', 'image', 'Before / After'],
+      ['log', 'info', 'পরিবর্তনের খাতা'],
+      ['settings', 'gear', 'Settings'],
+    ] : []),
   ]
+  if (!role) return <div className="admin-loading"><Spinner label="লোড হচ্ছে…" /></div>
   return (
+    <RoleContext.Provider value={role}>
     <div className={`admin ${open ? 'side-open' : ''}`}>
       <aside className="admin-side">
         <Link to="/" className="admin-brand"><img src={LOGO_SRC} alt="" /><span>Dr. Rayhan’s<br /><b>Dental</b></span></Link>
@@ -157,9 +171,9 @@ function Shell({ user, onOut }) {
             </NavLink>
           ))}
         </nav>
-        <Link to="/admin/rx/new" className="btn btn-primary full" onClick={() => setOpen(false)}><Icon name="plus" size={18} /> New Prescription</Link>
+        {doctor && <Link to="/admin/rx/new" className="btn btn-primary full" onClick={() => setOpen(false)}><Icon name="plus" size={18} /> New Prescription</Link>}
         <div className="admin-user">
-          <small>{user.email}</small>
+          <small>{user.email}{!doctor && ' · রিসেপশন'}</small>
           <button className="btn btn-ghost btn-sm" onClick={onOut}><Icon name="logout" size={16} /> Sign out</button>
         </div>
       </aside>
@@ -173,24 +187,36 @@ function Shell({ user, onOut }) {
         <div className="admin-body">
           <Routes>
             <Route index element={<Dashboard />} />
+            <Route path="line" element={<Line />} />
             <Route path="appointments" element={<Appointments />} />
             <Route path="patients" element={<Patients />} />
             <Route path="patients/:id" element={<PatientDetail />} />
             <Route path="scan" element={<Scan />} />
             <Route path="rx" element={<RxList />} />
-            <Route path="rx/new" element={<RxEditor />} />
+            {doctor && <Route path="rx/new" element={<RxEditor />} />}
             <Route path="rx/:id" element={<RxView />} />
-            <Route path="rx/:id/edit" element={<RxEditor />} />
-            <Route path="stories" element={<StoriesAdmin />} />
-            <Route path="medicines" element={<Medicines />} />
+            {doctor && <Route path="rx/:id/edit" element={<RxEditor />} />}
+            <Route path="followups" element={<Followups />} />
             <Route path="dues" element={<Dues />} />
-            <Route path="settings" element={<Settings />} />
+            {doctor && <Route path="stories" element={<StoriesAdmin />} />}
+            {doctor && <Route path="medicines" element={<Medicines />} />}
+            {doctor && <Route path="log" element={<AuditLog />} />}
+            {doctor && <Route path="settings" element={<Settings />} />}
             <Route path="*" element={<Navigate to="/admin" replace />} />
           </Routes>
         </div>
       </div>
     </div>
+    </RoleContext.Provider>
   )
+}
+
+// How many patients need a follow-up call (shown only when there are some).
+function FollowupNudge() {
+  const [n, setN] = useState(0)
+  useEffect(() => { db.followups(1).then((r) => setN(r.length)).catch(() => {}) }, [])
+  if (!n) return null
+  return <Link to="/admin/followups" className="line-promo"><Icon name="phone" size={18} /> <span><b>{n} জনকে ফলো-আপ ফোন করতে হবে</b> · পরের ভিজিটের তারিখ এসে গেছে, কিন্তু বুকিং দেননি</span> <Icon name="arrow" size={16} /></Link>
 }
 
 function Dashboard() {
@@ -224,9 +250,11 @@ function Dashboard() {
         <div className="stat"><small>Pending confirmation</small><b>{upcoming.filter((a) => a.status === 'pending').length}</b></div>
         <div className="stat"><small>Patients</small><b>{data.pts.length}{data.pts.length >= 100 ? '+' : ''}</b></div>
       </div>
+      <NewReportsPanel />
+      <FollowupNudge />
       <div className="dash-grid">
         <div className="panel">
-          <div className="panel-head"><h3>Today</h3><Link to="/admin/appointments">All →</Link></div>
+          <div className="panel-head"><h3>Today</h3><span className="row-gap"><Link to="/admin/line" className="btn btn-primary btn-sm"><Icon name="next" size={15} /> লাইন চালান</Link><Link to="/admin/appointments">All →</Link></span></div>
           {todays.length === 0 && <p className="muted">No appointments today.</p>}
           {todays.map((a) => (
             <div key={a.id} className="mini-row">
@@ -279,6 +307,10 @@ function Settings() {
         <label>Booking open for next (days)
           <input type="number" min="1" max="90" value={s.bookingDaysAhead} onChange={(e) => setS({ ...s, bookingDaysAhead: Number(e.target.value) || 14 })} />
         </label>
+        <label className="full-col">Google রিভিউ লিংক (রোগীর পাতায় "রিভিউ দিন" বাটন)
+          <input value={s.googleReviewUrl || ''} onChange={(e) => setS({ ...s, googleReviewUrl: e.target.value.trim() })} placeholder="https://g.page/r/…/review" inputMode="url" />
+          <small className="muted">Google Business Profile → "Ask for reviews" থেকে লিংক কপি করে এখানে দিন। খালি রাখলে বাটন দেখাবে না।</small>
+        </label>
         <label>Clinic WhatsApp (with country code)
           <input value={s.clinicWhatsapp} onChange={(e) => setS({ ...s, clinicWhatsapp: e.target.value.replace(/\D/g, '') })} />
         </label>
@@ -290,6 +322,26 @@ function Settings() {
             <input type="time" aria-label={`Session ${i + 1} end`} value={x.end} onChange={(e) => setSession(i, { end: e.target.value })} />
           </div>
         ))}
+        <div className="full-col">
+          <b>কোন চিকিৎসায় কত সময় লাগে</b>
+          <p className="muted sm">বেশি সময়ের চিকিৎসা অনলাইনে বুক হলে পরের স্লটগুলোও একসাথে আটকে যাবে, আর রোগীদের আনুমানিক সময় সেই হিসাবে দেখাবে।</p>
+          <div className="svc-min-grid">
+            {Object.entries(SERVICE_LABELS).map(([k, l]) => {
+              const v = s.serviceMinutes?.[k] || s.slotMinutes
+              return (
+                <label key={k}>{l}
+                  <select value={v} onChange={(e) => {
+                    const n = Number(e.target.value), m = { ...(s.serviceMinutes || {}) }
+                    if (n > s.slotMinutes) m[k] = n; else delete m[k]
+                    setS({ ...s, serviceMinutes: m })
+                  }}>
+                    {[...new Set([s.slotMinutes, s.slotMinutes * 2, s.slotMinutes * 3, s.slotMinutes * 4, v])].sort((x, y) => x - y).map((m) => <option key={m} value={m}>{m} min{m === s.slotMinutes ? ' (১ স্লট)' : ''}</option>)}
+                  </select>
+                </label>
+              )
+            })}
+          </div>
+        </div>
         <div className="full-col">
           <b>Closed for online booking on</b>
           <div className="wd-row">
@@ -321,6 +373,7 @@ function Settings() {
           {DEMO && <button className="btn btn-ghost" onClick={() => { db.resetDemo(); window.location.reload() }}>Reset demo data</button>}
         </div>
       </div>
+      <div className="panel form-grid"><StaffPanel /></div>
       <Toast msg={msg} onDone={() => setMsg('')} />
     </div>
   )

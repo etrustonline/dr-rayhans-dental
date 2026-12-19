@@ -1,0 +1,26 @@
+# Downloads the site photos once and commits them into public/img, so the website keeps its
+# own copies and never breaks if the image service removes them. Run it from the Actions tab
+# ("Run workflow") whenever photo-sources.json gets new photos.
+name: Save site photos into the repo
+on:
+  workflow_dispatch:
+  push:
+    branches: [final-release]
+    paths: [src/lib/photo-sources.json, .github/workflows/save-photos.yml]
+permissions:
+  contents: write
+jobs:
+  photos:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: node scripts/fetch-images.mjs
+      - name: Commit the photos
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add public/img src/lib/photo-map.json
+          git diff --cached --quiet && echo "Nothing new" || { git commit -m "Save site photos into the repo"; git push; }

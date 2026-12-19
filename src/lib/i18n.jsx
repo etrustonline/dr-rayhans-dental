@@ -48,7 +48,7 @@ const dict = {
     portal_title: 'আমার প্রেসক্রিপশন', portal_sub: 'পেশেন্ট আইডি ও মোবাইল নম্বর দিয়ে আপনার সব প্রেসক্রিপশন দেখুন ও ডাউনলোড করুন।',
     portal_id: 'পেশেন্ট আইডি (যেমন DRD-1001)', portal_phone: 'মোবাইল নম্বর', portal_go: 'দেখুন',
     portal_none: 'এই আইডি ও নম্বরে কোনো রেকর্ড পাওয়া যায়নি।', portal_rx: 'প্রেসক্রিপশনসমূহ',
-    err_TOO_MANY_BOOKINGS: 'এই নম্বরে ইতিমধ্যে ৩টি অ্যাপয়েন্টমেন্ট আছে। প্রয়োজনে ফোন করুন।', err_CLOSED_DAY: 'এই দিনে চেম্বার বন্ধ।', err_PAST_TIME: 'এই সময় পার হয়ে গেছে।', err_INVALID_DATE: 'এই তারিখে বুকিং নেওয়া হচ্ছে না।', err_INVALID_TIME: 'সময়টি সঠিক নয়।', err_INVALID_PHONE: 'সঠিক মোবাইল নম্বর দিন।', err_INVALID_NAME: 'রোগীর নাম লিখুন।', err_INVALID_AGE: 'সঠিক বয়স লিখুন।', err_INVALID_ADDRESS: 'ঠিকানা লিখুন।', err_INVALID_EMAIL: 'ইমেইল ঠিক নেই।',
+    err_TOO_MANY_BOOKINGS: 'এই নম্বরে ইতিমধ্যে ৩টি অ্যাপয়েন্টমেন্ট আছে। প্রয়োজনে ফোন করুন।', err_CLOSED_DAY: 'এই দিনে চেম্বার বন্ধ।', err_PAST_TIME: 'এই সময় পার হয়ে গেছে।', err_INVALID_DATE: 'এই তারিখে বুকিং নেওয়া হচ্ছে না।', err_INVALID_TIME: 'সময়টি সঠিক নয়।', err_INVALID_PHONE: 'সঠিক মোবাইল নম্বর দিন।', err_INVALID_NAME: 'রোগীর নাম লিখুন।', err_INVALID_AGE: 'সঠিক বয়স লিখুন।', err_INVALID_ADDRESS: 'ঠিকানা লিখুন।', err_INVALID_EMAIL: 'ইমেইল ঠিক নেই।', err_RATE_LIMIT: 'এই সংযোগ থেকে অনেকবার বুকিং হয়েছে। একটু পরে আবার চেষ্টা করুন, বা ক্লিনিকে ফোন করুন।', err_NEEDS_LONGER: 'এই চিকিৎসায় বেশি সময় লাগে, কিন্তু এই সময়ের পরের স্লট খালি নেই। অন্য সময় বেছে নিন।',
     loading: 'লোড হচ্ছে…', demo_banner: 'ডেমো মোড: ডাটা শুধু এই ব্রাউজারে সংরক্ষিত হচ্ছে।',
   },
   en: {
@@ -98,7 +98,7 @@ const dict = {
     portal_title: 'My Prescriptions', portal_sub: 'Enter your patient ID and mobile number to view and download your prescriptions.',
     portal_id: 'Patient ID (e.g. DRD-1001)', portal_phone: 'Mobile number', portal_go: 'View',
     portal_none: 'No record found for this ID and number.', portal_rx: 'Prescriptions',
-    err_TOO_MANY_BOOKINGS: 'This number already has 3 upcoming appointments. Please call us.', err_CLOSED_DAY: 'The chamber is closed on this day.', err_PAST_TIME: 'This time has already passed.', err_INVALID_DATE: 'Bookings are not open for this date.', err_INVALID_TIME: 'This time is not valid.', err_INVALID_PHONE: 'Enter a valid mobile number.', err_INVALID_NAME: 'Please enter the patient name.', err_INVALID_AGE: 'Please enter a valid age.', err_INVALID_ADDRESS: 'Please enter the address.', err_INVALID_EMAIL: 'Email looks invalid.',
+    err_TOO_MANY_BOOKINGS: 'This number already has 3 upcoming appointments. Please call us.', err_CLOSED_DAY: 'The chamber is closed on this day.', err_PAST_TIME: 'This time has already passed.', err_INVALID_DATE: 'Bookings are not open for this date.', err_INVALID_TIME: 'This time is not valid.', err_INVALID_PHONE: 'Enter a valid mobile number.', err_INVALID_NAME: 'Please enter the patient name.', err_INVALID_AGE: 'Please enter a valid age.', err_INVALID_ADDRESS: 'Please enter the address.', err_INVALID_EMAIL: 'Email looks invalid.', err_RATE_LIMIT: 'Too many bookings from this connection. Please try again later or call the clinic.', err_NEEDS_LONGER: 'This treatment needs more time, but the slot after this one is taken. Please choose another time.',
     loading: 'Loading…', demo_banner: 'Demo mode: data is stored only in this browser.',
   },
 }
