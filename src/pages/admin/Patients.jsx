@@ -217,7 +217,7 @@ export function PatientDetail() {
             {[...rxs].sort((a, b) => String(b.visit_date).localeCompare(String(a.visit_date))).map((r, i) => (
               <li key={r.id} className={i === 0 ? 'first' : ''}>
                 <div className="tl-head"><b>{(r.cc || r.treatment_done || r.code || '').split('\n')[0]}</b><span className="muted sm">{fmtDate(r.visit_date)}</span></div>
-                {r.treatment_done && <div className="muted sm">Done: {r.treatment_done.split('\n')[0]}</div>}
+                {r.treatment_done && <div className="muted sm">করা হয়েছে: {r.treatment_done.split('\n')[0]}</div>}
                 {r.next_visit && <div className="muted sm">Next visit: {fmtDate(r.next_visit)}</div>}
                 <Link to={`/admin/rx/${r.id}`} className="tl-rx">{r.code} →</Link>
               </li>

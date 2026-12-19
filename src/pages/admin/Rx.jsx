@@ -12,8 +12,10 @@ import PrescriptionSheet from '../../components/PrescriptionSheet'
 import { FitSheet, Spinner, Toast } from '../../components/ui'
 import { Icon } from '../../components/Illustrations'
 import { Modal, PatientForm } from './Patients'
-import { AdviceBox, Choice, ComplaintBox, complaintItems, DoseControl, DURATIONS, MedicineSearch, numbered, TIMINGS } from './RxTools'
+import { BilingualBox, Choice, ComplaintBox, complaintItems, DoseControl, DURATIONS, MedicineSearch, numbered, TIMINGS } from './RxTools'
 import { DueBadge, PatientBilling } from './Billing'
+import { splitBilingual } from '../../lib/bilingual'
+import { TREATMENT_PRESETS } from '../../lib/medicines'
 
 const BLANK_MED = { name: '', dose: '', timing: 'খাবারের পরে', duration: '', note: '' }
 
@@ -138,7 +140,7 @@ export function RxEditor() {
       }
       const row = {
         id: rx.id, patient_id: patient.id, case_id: caseId, doctor: rx.doctor, visit_date: rx.visit_date,
-        cc: rx.cc, oe: rx.oe, pmh: rx.pmh, treatment_plan: rx.treatment_plan, advice: rx.advice, treatment_done: rx.treatment_done, investigations: rx.investigations || '',
+        cc: rx.cc, oe: rx.oe, pmh: rx.pmh, treatment_plan: rx.treatment_plan, advice: rx.advice, treatment_done: rx.treatment_done, investigations: rx.investigations || '', print_en: !!rx.print_en,
         medicines: rx.medicines.filter((m) => m.name.trim()), next_visit: rx.next_visit || null,
       }
       if (!row.id) delete row.id
@@ -192,7 +194,7 @@ export function RxEditor() {
                     <div className="pv-date">{fmtDate(p.visit_date, 'bn', { day: 'numeric', month: 'short', year: 'numeric' })}<small>{p.code}</small></div>
                     <div className="pv-body">
                       {its.length ? <ol>{its.map((t, i) => <li key={i}>{t}</li>)}</ol> : <span className="muted">C/C লেখা নেই</span>}
-                      {(p.treatment_done || p.treatment_plan) && <small>{p.treatment_done && <>করা হয়েছে: {p.treatment_done}</>}{p.treatment_done && p.treatment_plan && ' · '}{p.treatment_plan && <>পরিকল্পনা: {p.treatment_plan}</>}</small>}
+                      {(p.treatment_done || p.treatment_plan) && <small>{p.treatment_done && <>করা হয়েছে: {splitBilingual(p.treatment_done)[0]}</>}{p.treatment_done && p.treatment_plan && ' · '}{p.treatment_plan && <>পরিকল্পনা: {p.treatment_plan}</>}</small>}
                     </div>
                     {its.length > 0 && <button type="button" className="btn btn-ghost btn-sm" title="এই সমস্যাগুলো আজকের C/C-তে যোগ করুন"
                       onClick={() => setRx((r) => ({ ...r, cc: numbered([...complaintItems(r.cc), ...its.filter((t) => !complaintItems(r.cc).includes(t))]) }))}>+ যোগ</button>}
@@ -207,7 +209,8 @@ export function RxEditor() {
             <label className="full-col">O/E — On examination<textarea rows={2} {...f('oe')} /></label>
             <label className="full-col">P/M/H — Past medical history<textarea rows={2} {...f('pmh')} /></label>
             <label className="full-col">Treatment plan<textarea rows={2} {...f('treatment_plan')} /></label>
-            <label className="full-col">Treatment done<textarea rows={2} {...f('treatment_done')} /></label>
+            <div className="full-col rxt-advice-wrap"><h3>যা করা হয়েছে · Treatment done</h3>
+              <BilingualBox kind="treatment" presets={TREATMENT_PRESETS} showEn={!!rx.print_en} value={rx.treatment_done} onChange={(v) => setRx((r) => ({ ...r, treatment_done: v }))} placeholder="46 e filling kora hoyeche" /></div>
             <div className="full-col"><TestsBox value={rx.investigations || ''} onChange={(v) => setRx((r) => ({ ...r, investigations: v }))} /></div>
           </div>
 
@@ -228,7 +231,9 @@ export function RxEditor() {
                 <button className="icon-btn" title="Remove" aria-label="ওষুধ সরান" onClick={() => setRx({ ...rx, medicines: rx.medicines.filter((_, j) => j !== i) })}><Icon name="trash" size={16} /></button>
               </div>
             ))}
-            <div className="rxt-advice-wrap"><h3>পরামর্শ · Advice</h3><AdviceBox value={rx.advice} onChange={(v) => setRx({ ...rx, advice: v })} /></div>
+            <div className="rxt-advice-wrap"><h3>পরামর্শ · Advice</h3><BilingualBox showEn={!!rx.print_en} value={rx.advice} onChange={(v) => setRx((r) => ({ ...r, advice: v }))} /></div>
+            <label className="rxt-en-toggle mt"><input type="checkbox" checked={!!rx.print_en} onChange={(e) => setRx((r) => ({ ...r, print_en: e.target.checked }))} />
+              <span><b>ইংরেজিও ছাপুন</b> · পরামর্শ আর "যা করা হয়েছে"-র নিচে ইংরেজি লাইন ছোট করে ছাপা হবে (বিদেশি বা ইংরেজি-পড়া রোগীর জন্য)। না চাপলে শুধু বাংলা।</span></label>
             <label className="mt">Next visit<input type="date" {...f('next_visit')} /></label>
           </div>
           <StaffMoney patient={patient} suggestTitle={(rx.treatment_done || rx.treatment_plan || '').split('\n')[0]} />

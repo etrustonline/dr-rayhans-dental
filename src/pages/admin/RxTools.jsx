@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ADVICE_PRESETS, DURATION_OPTIONS, TIMING_OPTIONS, medLabel } from '../../lib/medicines'
+import { joinBilingual as joinAdvice, splitBilingual as splitAdvice } from '../../lib/bilingual'
 import { FALLBACK, getCache, loadMedicines, onMedicines, searchList, setCache } from '../../lib/medStore'
 import { db } from '../../lib/db'
 import { banglishToBangla, hasLatin } from '../../lib/banglish'
@@ -9,13 +10,6 @@ const BN = '০১২৩৪৫৬৭৮৯'
 const toBn = (s) => String(s).replace(/\d/g, (d) => BN[d])
 const fromBn = (s) => String(s).replace(/[০-৯]/g, (d) => String(BN.indexOf(d)))
 
-// Advice is stored as "বাংলা\n[EN] English" so the sheet can print both lines.
-const EN_MARK = '\n[EN] '
-function splitAdvice(advice = '') {
-  const i = advice.indexOf(EN_MARK)
-  return i < 0 ? [advice, ''] : [advice.slice(0, i), advice.slice(i + EN_MARK.length)]
-}
-const joinAdvice = (bn, en) => (en.trim() ? `${bn}${EN_MARK}${en}` : bn)
 
 /* Search the medicine list and add with one click */
 export function MedicineSearch({ onAdd }) {
@@ -109,8 +103,11 @@ export function Choice({ value, options, onChange, label }) {
 export const TIMINGS = TIMING_OPTIONS
 export const DURATIONS = DURATION_OPTIONS
 
-/* Banglish → Bangla as you type (clinic words fixed by a word list), then AI tidies the line and writes the English line. */
-export function AdviceBox({ value, onChange }) {
+/* Bangla first. Banglish turns into Bangla as you type; AI tidies the line and also writes an English line.
+   Presets fill both languages. The English part is kept with the prescription but printed only when
+   "ইংরেজিও ছাপুন" is ticked (showEn), so the English box is hidden until then. */
+const lines = (t) => t.split('\n').map((x) => x.trim()).filter(Boolean)
+export function BilingualBox({ value, onChange, presets = ADVICE_PRESETS, kind = 'advice', showEn = false, placeholder = 'medicine time to time khaben, 7 din por abar asben' }) {
   const [bn, en] = splitAdvice(value || '')
   const [banglish, setBanglish] = useState('')
   const [ai, setAi] = useState('') // '', 'working', 'done', 'off'
@@ -132,7 +129,7 @@ export function AdviceBox({ value, onChange }) {
     const prevBase = base.current
     setAi('working')
     try {
-      const r = await db.banglishAI(raw, draft, 'advice')
+      const r = await db.banglishAI(raw, draft, kind)
       const [curBn, curEn] = splitAdvice(latest.current || '')
       const expected = prevBase ? `${prevBase}\n${draft}` : draft
       const nextBn = r.bn && curBn === expected ? (prevBase ? `${prevBase}\n${r.bn}` : r.bn) : curBn
@@ -140,24 +137,31 @@ export function AdviceBox({ value, onChange }) {
       onChange(joinAdvice(nextBn, nextEn)); setAi('done')
     } catch { setAi('off') }
   }
-  const addPreset = ([b, e]) => onChange(joinAdvice(bn ? `${bn}\n${b}` : b, en ? `${en}\n${e}` : e))
+  // A preset is added once; tapping it again takes it out (both languages).
+  const has = (p) => lines(bn).includes(p[0])
+  const togglePreset = (p) => {
+    const [b, e] = p
+    if (has(p)) onChange(joinAdvice(lines(bn).filter((x) => x !== b).join('\n'), lines(en).filter((x) => x !== e).join('\n')))
+    else onChange(joinAdvice(bn.trim() ? `${bn.trim()}\n${b}` : b, en.trim() ? `${en.trim()}\n${e}` : e))
+  }
   return (
     <div className="rxt-advice">
-      <label>বাংলিশে লিখুন <span className="rxt-hint">(লিখতে লিখতেই বাংলা হবে; Enter চাপলে AI ঠিক করে ইংরেজি লাইনও লিখে দেবে)</span>
+      <label>বাংলিশে লিখুন <span className="rxt-hint">(লিখতে লিখতেই বাংলা হবে; Enter চাপলে AI ঠিক করে দেবে)</span>
         <input value={banglish} onChange={(e) => onBanglish(e.target.value)} onBlur={finish}
           onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); finish() } }}
-          placeholder="medicine time to time khaben, 7 din por abar asben" lang="en" />
+          placeholder={placeholder} lang="en" />
       </label>
-      {ai === 'working' && <div className="rxt-ai">AI বাংলা ঠিক করছে ও ইংরেজি লিখছে…</div>}
+      {ai === 'working' && <div className="rxt-ai">AI বাংলা ঠিক করছে…</div>}
       {ai === 'done' && <div className="rxt-ai ok">AI ঠিক করেছে। মিলিয়ে দেখুন, দরকার হলে নিচে বদলান।</div>}
-      <div className="rxt-two">
-        <label>বাংলা<textarea rows={3} value={bn} onChange={(e) => onChange(joinAdvice(e.target.value, en))} /></label>
-        <label>English<textarea rows={3} value={en} onChange={(e) => onChange(joinAdvice(bn, e.target.value))} placeholder="English line under the Bangla (optional)" lang="en" /></label>
+      <div className={showEn ? 'rxt-two' : ''}>
+        <label>বাংলা (প্রেসক্রিপশনে ছাপা হবে)<textarea rows={3} value={bn} onChange={(e) => onChange(joinAdvice(e.target.value, en))} /></label>
+        {showEn && <label>English (বাংলার নিচে ছোট করে ছাপা হবে)<textarea rows={3} value={en} onChange={(e) => onChange(joinAdvice(bn, e.target.value))} placeholder="English line under the Bangla" lang="en" /></label>}
       </div>
-      <div className="rxt-presets">{ADVICE_PRESETS.map((p) => <button key={p[0]} type="button" onClick={() => addPreset(p)} title={p[1]}>+ {p[0]}</button>)}</div>
+      <div className="rxt-presets">{presets.map((p) => <button key={p[0]} type="button" aria-pressed={has(p)} className={has(p) ? 'on' : ''} onClick={() => togglePreset(p)} title={has(p) ? 'আবার চাপলে সরে যাবে' : p[1]}>{has(p) ? '✓' : '+'} {p[0]}</button>)}</div>
     </div>
   )
 }
+export const AdviceBox = (props) => <BilingualBox {...props} />
 
 /* ---------- Chief complaint: numbered list, voice recording, Banglish add ---------- */
 const stripNo = (l) => l.replace(/^\s*([0-9০-৯]+)[.)।]\s*/, '').trim()
