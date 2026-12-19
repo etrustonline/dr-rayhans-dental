@@ -27,12 +27,14 @@ export default function Line() {
   const [msg, setMsg] = useState('')
   const [walk, setWalk] = useState(false)
   const [showDone, setShowDone] = useState(false)
+  const [pending, setPending] = useState({}) // appointment id -> tests still without a report
   const day = todayYmd()
 
   const load = useCallback(async () => {
     const [appts, settings, qd] = await Promise.all([db.listAppointments({ from: day, to: day }), db.getSettings(), db.queueDay(day)])
     setData({ appts, settings: mergeSettingsSafe(settings), qd })
     setNow(Date.now())
+    db.pendingReports(appts.filter((a) => ['pending', 'confirmed', 'serving'].includes(a.status))).then(setPending).catch(() => {})
   }, [day])
   useEffect(() => {
     load()
@@ -149,7 +151,8 @@ export default function Line() {
             <li key={a.id} className={i === 0 ? 'first' : ''}>
               <b className="l-serial"><Serial s={a.serial} /></b>
               <span className="l-who"><b>{a.name}</b>
-                <small>{a.walk_in ? 'সরাসরি এসেছেন' : `বুকিং ${t(a.time)}`}{a.dur ? ` · ${bn(a.dur)} মিনিটের চিকিৎসা` : ''}{a.note && !['reserved', 'সরাসরি এসেছেন'].includes(a.note) ? ` · ${a.note}` : ''}</small></span>
+                <small>{a.walk_in ? 'সরাসরি এসেছেন' : `বুকিং ${t(a.time)}`}{a.dur ? ` · ${bn(a.dur)} মিনিটের চিকিৎসা` : ''}{a.note && !['reserved', 'সরাসরি এসেছেন'].includes(a.note) ? ` · ${a.note}` : ''}</small>
+                {pending[a.id]?.length > 0 && <small className="l-pending">রিপোর্ট আনতে বলুন: {pending[a.id].join(', ')}</small>}</span>
               <span className="l-eta">{board.inUse ? <>আনুমানিক<b>{t(a.etaTime)}</b></> : <b>{t(a.time)}</b>}{a.late >= 15 && <em>{bn(a.late)} মি. দেরি</em>}</span>
               <span className="l-act">
                 {a.phone && a.phone !== '—' && <a className="icon-btn" href={`tel:${a.phone}`} title="ফোন করুন" aria-label={`${a.name}-কে ফোন করুন`}><Icon name="phone" size={17} /></a>}

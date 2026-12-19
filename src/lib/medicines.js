@@ -78,33 +78,8 @@ export function medLabel(m) {
   return (m.brand && m.generic ? `${name} (${m.generic})` : name).replace(/\s+/g, ' ').trim()
 }
 
-// Bilingual advice the doctor adds in one click
-export const ADVICE_PRESETS = [
-  ['খাবারের পরে ওষুধ খাবেন', 'Take the medicines after meals'],
-  ['কুসুম গরম পানিতে লবণ দিয়ে দিনে ৩-৪ বার কুলি করবেন', 'Rinse with warm salt water 3–4 times a day'],
-  ['২৪ ঘণ্টা গরম খাবার ও পানীয় এড়িয়ে চলবেন', 'Avoid hot food and drinks for 24 hours'],
-  ['ওই পাশে শক্ত খাবার চিবাবেন না', 'Do not chew hard food on that side'],
-  ['২৪ ঘণ্টা জোরে কুলি বা থুতু ফেলবেন না', 'Do not rinse hard or spit for 24 hours'],
-  ['দিনে ২ বার নরম ব্রাশে দাঁত ব্রাশ করবেন', 'Brush twice a day with a soft brush'],
-  ['ধূমপান করবেন না', 'Do not smoke'],
-  ['ফোলা বা জ্বর হলে সাথে সাথে যোগাযোগ করবেন', 'Contact us at once if swelling or fever appears'],
-  ['৭ দিন পর আবার দেখাবেন', 'Come back after 7 days'],
-]
-
-// What was done today, in one click (add the tooth number after it, e.g. "… ৪৬ নম্বর দাঁতে")
-export const TREATMENT_PRESETS = [
-  ['পরীক্ষা ও পরামর্শ দেওয়া হয়েছে', 'Check-up and advice given'],
-  ['স্কেলিং ও পলিশিং করা হয়েছে', 'Scaling and polishing done'],
-  ['ফিলিং করা হয়েছে', 'Filling done'],
-  ['রুট ক্যানাল শুরু করা হয়েছে (অ্যাক্সেস ওপেনিং)', 'Root canal started (access opening)'],
-  ['রুট ক্যানালের পরিষ্কার ও ড্রেসিং করা হয়েছে', 'Root canal cleaning and dressing done'],
-  ['রুট ক্যানাল শেষ করা হয়েছে', 'Root canal completed'],
-  ['দাঁত তোলা হয়েছে', 'Tooth extracted'],
-  ['সেলাই কাটা হয়েছে', 'Stitches removed'],
-  ['ক্যাপের (ক্রাউন) মাপ নেওয়া হয়েছে', 'Impression taken for crown'],
-  ['ক্যাপ (ক্রাউন) বসানো হয়েছে', 'Crown fitted'],
-  ['এক্স-রে করা হয়েছে', 'X-ray taken'],
-]
+// One-tap advice and treatment entries live in presets.js
+export { ADVICE_PRESETS, TREATMENT_PRESETS } from './presets'
 
 export const TIMING_OPTIONS = [['খাবারের পরে', 'After meals'], ['খাবারের আগে', 'Before meals'], ['খাবারের সাথে', 'With meals'], ['ঘুমানোর আগে', 'At bedtime'], ['প্রয়োজনে', 'When needed']]
 export const DURATION_OPTIONS = ['৩ দিন', '৫ দিন', '৭ দিন', '১০ দিন', '১৪ দিন', '১ মাস', 'চলবে']

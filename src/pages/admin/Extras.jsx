@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { db } from '../../lib/db'
 import { patientLink } from '../../lib/config'
@@ -7,7 +7,10 @@ import { waLink } from '../../lib/notify'
 import { CLINIC } from '../../lib/clinic'
 import { Icon } from '../../components/Illustrations'
 import { Spinner, Toast } from '../../components/ui'
-import { ReportGrid, testsOf } from '../Portal'
+import ReportPicker, { uploadEach } from '../../components/ReportPicker'
+import { BanglishLine, TickList } from './RxTools'
+import { BAD, MARKS, TESTS, markLabel, rowsOf, testsIn } from '../../lib/tests'
+import { pendingTests, testsOf } from '../../lib/reports'
 
 const BN = '০১২৩৪৫৬৭৮৯'
 const bn = (x) => String(x).replace(/\d/g, (d) => BN[d])
@@ -15,49 +18,188 @@ const bn = (x) => String(x).replace(/\d/g, (d) => BN[d])
 /* ------------------------------------------------------------------ */
 /* Test reports on the patient page (staff)                             */
 /* ------------------------------------------------------------------ */
-// Staff open the patient (QR scan, mobile number or ID search), then take a photo of the
-// report with the phone camera, or pick a PDF. It is saved straight to this patient.
+// Staff open the patient (QR scan, mobile number or ID search), then take photos of the reports
+// or pick files (several at once). Each one is saved straight to this patient. The doctor marks the
+// results with one tap (or asks AI for a draft, if wanted), writes a note if needed and ticks "দেখেছি".
+const ERR = { TOO_BIG: 'ফাইল ১০ MB-এর বেশি', BAD_TYPE: 'শুধু ছবি বা PDF', RATE_LIMIT: 'এখন অনেক বেশি হয়ে গেছে, একটু পরে', NOT_CONFIGURED: 'AI চালু নেই (Gemini key লাগবে)' }
+const errText = (m) => ERR[m] || m
+
 export function PatientReports({ patient, prescriptions = [], role }) {
+  const doctor = role === 'doctor'
   const [list, setList] = useState(null)
   const [busy, setBusy] = useState(false)
+  const [progress, setProgress] = useState('')
   const [msg, setMsg] = useState('')
   const [test, setTest] = useState('')
-  const input = useRef(null)
-  const load = useCallback(() => db.listReports(patient.id).then(setList).catch(() => setList([])), [patient.id])
+  const [reading, setReading] = useState({}) // report id -> true while AI reads it
+  const load = useCallback(() => db.listReports(patient.id).then((r) => { setList(r); return r }).catch(() => { setList([]); return [] }), [patient.id])
   useEffect(() => { load().then(() => db.markReportsSeen(patient.id).catch(() => {})) }, [load, patient.id])
   const latest = prescriptions[0]
   const asked = latest ? testsOf(latest) : []
+  const pending = latest && list ? pendingTests(latest, list) : []
 
+  const analyze = useCallback(async (r, force = false) => {
+    setReading((x) => ({ ...x, [r.id]: true }))
+    try { await db.analyzeReport(r.id, force) } catch (ex) { if (force) setMsg(`AI পড়তে পারেনি: ${errText(ex.message)}`) }
+    setReading((x) => { const y = { ...x }; delete y[r.id]; return y })
+    load()
+  }, [load])
   const upload = async (files) => {
-    if (!files?.length) return
     setBusy(true)
-    try {
-      for (const file of files) await db.uploadReport({ patientId: patient.id, file, testName: test.trim(), prescriptionId: latest?.id || null })
-      setMsg('রিপোর্ট সেভ হয়েছে'); setTest(''); load()
-    } catch (ex) {
-      setMsg(ex.message === 'TOO_BIG' ? 'ফাইল ১০ MB-এর বেশি' : ex.message === 'BAD_TYPE' ? 'শুধু ছবি বা PDF' : `হয়নি: ${ex.message}`)
-    } finally { setBusy(false); if (input.current) input.current.value = '' }
+    const { done, failed } = await uploadEach(files, (file) => db.uploadReport({ patientId: patient.id, file, testName: test.trim(), prescriptionId: latest?.id || null }),
+      (i, n) => setProgress(n > 1 ? `${bn(n)}টার ${bn(i)} নম্বর সেভ হচ্ছে…` : 'সেভ হচ্ছে…'))
+    setBusy(false); setProgress('')
+    setMsg(failed.length ? `${bn(done.length)}টা সেভ হয়েছে, ${bn(failed.length)}টা হয়নি (${errText(failed[0].error)})` : `${bn(done.length)}টা রিপোর্ট সেভ হয়েছে`)
+    if (done.length) setTest('')
+    await load()
   }
   const remove = async (r) => {
     if (!window.confirm('এই রিপোর্ট মুছে ফেলবেন?')) return
     try { await db.deleteReport(r); load() } catch (ex) { setMsg(`হয়নি: ${ex.message}`) }
   }
+  const review = async (r, done, note, marks) => {
+    try { await db.reviewReport(r.id, done, note, marks); setMsg(done ? 'দেখেছেন ✓ সেভ হয়েছে' : 'টিক তুলে নেওয়া হয়েছে'); load() } catch (ex) { setMsg(`হয়নি: ${ex.message}`) }
+  }
+  const waiting = (list || []).filter((r) => !r.reviewed_at).length
 
   return (
     <section className="panel reports-panel">
-      <div className="panel-head"><h3>টেস্ট রিপোর্ট {list && `(${bn(list.length)})`}</h3></div>
+      <div className="panel-head"><h3>টেস্ট রিপোর্ট {list && `(${bn(list.length)})`}</h3>{waiting > 0 && <span className="pill pill-warn">ডাক্তারের দেখা বাকি {bn(waiting)}</span>}</div>
+      {pending.length > 0 && (
+        <div className="pending-tests">
+          <b>রিপোর্ট বাকি:</b>
+          {pending.map((t) => <button key={t} type="button" className={`chip ${test === t ? 'on' : ''}`} onClick={() => setTest(t)} title="এই পরীক্ষার রিপোর্ট দিতে চাপুন">{t}</button>)}
+          <small className="muted">({latest.code}-এ দেওয়া পরীক্ষা)</small>
+        </div>
+      )}
       <div className="report-add">
         <label>কোন পরীক্ষা
           <input value={test} onChange={(e) => setTest(e.target.value)} list="asked-tests" placeholder="যেমন: OPG X-ray" maxLength={120} />
           <datalist id="asked-tests">{asked.map((x) => <option key={x} value={x} />)}</datalist>
         </label>
-        <input ref={input} type="file" accept="image/*,application/pdf" capture="environment" hidden onChange={(e) => upload([...e.target.files])} />
-        <button className="btn btn-primary btn-sm" disabled={busy} onClick={() => input.current?.click()}><Icon name="upload" size={16} /> {busy ? 'সেভ হচ্ছে…' : 'ছবি তুলুন / ফাইল দিন'}</button>
+        <ReportPicker onFiles={upload} busy={busy} progress={progress} />
       </div>
-      {asked.length > 0 && <p className="muted sm">শেষ প্রেসক্রিপশনে দেওয়া পরীক্ষা: {asked.join(', ')}</p>}
-      {!list ? <Spinner /> : list.length === 0 ? <p className="muted">এখনো কোনো রিপোর্ট নেই।</p> : <ReportGrid reports={list} lang="bn" onDelete={role === 'doctor' ? remove : undefined} />}
+      <p className="muted sm">ছবি নিজে থেকেই একটু পরিষ্কার করে সেভ হয়। ল্যাবের PDF থাকলে সেটা দিলে সবচেয়ে ভালো মান থাকে।</p>
+      {!list ? <Spinner /> : list.length === 0 ? <p className="muted">এখনো কোনো রিপোর্ট নেই।</p> : (
+        <ul className="staff-reports">
+          {list.map((r) => <StaffReport key={r.id} r={r} doctor={doctor} reading={!!reading[r.id]} onAnalyze={() => analyze(r, true)} onReview={(done, note, marks) => review(r, done, note, marks)} onDelete={doctor ? () => remove(r) : null} />)}
+        </ul>
+      )}
       <Toast msg={msg} onDone={() => setMsg('')} />
     </section>
+  )
+}
+
+const FLAG = { high: ['বেশি', 'bad'], low: ['কম', 'bad'], abnormal: ['দেখার মতো', 'bad'], normal: ['স্বাভাবিক', 'ok'], unknown: ['', ''] }
+const KIND = { lab: 'ল্যাব রিপোর্ট', xray: 'এক্স-রে', other: 'অন্য কাগজ', unreadable: 'পড়া যাচ্ছে না' }
+
+// A value's type (কম/স্বাভাবিক/বেশি, নেগেটিভ/পজিটিভ, …) from the test list; unknown names use কম/স্বাভাবিক/বেশি.
+const typeOf = (key) => TESTS.find((t) => t.name === key || (t.parts || []).includes(key))?.type || 'range'
+const sameMarks = (a = {}, b = {}) => JSON.stringify(Object.entries(a).sort()) === JSON.stringify(Object.entries(b).sort())
+
+// One tap per value: the doctor marks the result without typing and without AI.
+function QuickMarks({ testName, marks, onChange }) {
+  const [extra, setExtra] = useState([])
+  const rows = []
+  const seen = new Set()
+  const push = (row) => { if (!seen.has(row.key)) { seen.add(row.key); rows.push(row) } }
+  testsIn(testName).forEach((t) => rowsOf(t).forEach(push))
+  extra.forEach((name) => { const t = TESTS.find((x) => x.name === name); if (t) rowsOf(t).forEach(push) })
+  Object.keys(marks).forEach((k) => push({ key: k, type: typeOf(k), label: k }))
+  const set = (key, v) => { const next = { ...marks }; if (next[key] === v) delete next[key]; else next[key] = v; onChange(next) }
+  return (
+    <div className="quick-marks">
+      <div className="qm-head"><b>ফলাফল এক চাপে</b> <small>AI লাগবে না। আবার চাপলে উঠে যাবে।</small></div>
+      {rows.map((row) => (
+        <div key={row.key} className="qm-row">
+          <span className="qm-name">{row.label}</span>
+          <span className="qm-opts" role="group" aria-label={`${row.label} এর ফলাফল`}>
+            {MARKS[row.type].map(([v, l]) => (
+              <button key={v} type="button" aria-pressed={marks[row.key] === v} className={marks[row.key] === v ? (BAD.has(v) ? 'on bad' : 'on') : ''} onClick={() => set(row.key, v)}>{l}</button>
+            ))}
+          </span>
+        </div>
+      ))}
+      <label className="qm-add">অন্য টেস্ট যোগ
+        <select value="" onChange={(e) => e.target.value && setExtra((x) => [...x, e.target.value])}>
+          <option value="">বেছে নিন…</option>
+          {TESTS.filter((t) => !rowsOf(t).every((row) => seen.has(row.key))).map((t) => <option key={t.name} value={t.name}>{t.name}</option>)}
+        </select>
+      </label>
+    </div>
+  )
+}
+
+function StaffReport({ r, doctor, reading, onAnalyze, onReview, onDelete }) {
+  const [note, setNote] = useState(r.doctor_note || '')
+  const [marks, setMarks] = useState(r.doctor_marks || {})
+  useEffect(() => { setNote(r.doctor_note || '') }, [r.doctor_note])
+  useEffect(() => { setMarks(r.doctor_marks || {}) }, [r.doctor_marks])
+  const markText = Object.entries(r.doctor_marks || {}).map(([k, v]) => `${k}: ${markLabel(typeOf(k), v)}`).join(' · ')
+  const changed = note !== (r.doctor_note || '') || !sameMarks(marks, r.doctor_marks || {})
+  const findings = Array.isArray(r.ai_findings) ? r.ai_findings : []
+  const flagged = findings.filter((f) => ['high', 'low', 'abnormal'].includes(f.flag))
+  // Lines the doctor can tick into the note: the AI summary, then each value or finding that is not normal.
+  const aiLines = r.ai_at ? [...new Set([
+    ...String(r.ai_summary || '').split('\n').map((x) => x.trim()).filter((x) => x && !/^নিশ্চিত হতে/.test(x)),
+    ...flagged.map((f) => `${f.name}${f.value ? ` ${f.value}${f.unit ? ` ${f.unit}` : ''}` : ''}: ${[FLAG[f.flag]?.[0], f.note !== FLAG[f.flag]?.[0] && f.note].filter(Boolean).join(', ')}`),
+  ])].filter((l) => !note.includes(l)) : []
+  return (
+    <li className={`staff-report ${r.reviewed_at ? 'is-reviewed' : ''}`}>
+      <a href={r.url || '#'} target="_blank" rel="noreferrer" className="report-thumb" aria-label={`${r.test_name || 'রিপোর্ট'} বড় করে দেখুন`}>
+        {r.mime === 'application/pdf' ? <span className="report-pdf">PDF</span> : r.url ? <img src={r.url} alt="" loading="lazy" /> : <span className="report-pdf">?</span>}
+      </a>
+      <div className="sr-body">
+        <div className="sr-head">
+          <b>{r.test_name || 'রিপোর্ট'}</b>
+          <small className="muted">{fmtDate(String(r.created_at).slice(0, 10), 'bn')} · {r.source === 'patient' ? 'রোগী দিয়েছেন' : 'ক্লিনিক'}</small>
+          {r.reviewed_at ? <span className="pill pill-ok">ডাক্তার দেখেছেন ✓ {fmtDate(String(r.reviewed_at).slice(0, 10), 'bn')}</span> : <span className="pill pill-warn">ডাক্তারের দেখা বাকি</span>}
+          {onDelete && <button className="icon-btn" aria-label="রিপোর্ট মুছুন" title="মুছুন" onClick={onDelete}><Icon name="trash" size={15} /></button>}
+        </div>
+        {r.note && <small className="muted">{r.note}</small>}
+        {doctor && (
+          <div className="ai-draft" aria-live="polite">
+            <div className="ai-head"><Icon name="spark" size={15} /> <b>AI-এর খসড়া</b> <small>শুধু ডাক্তারের জন্য, রোগী দেখেন না। ভুল হতে পারে, মিলিয়ে নিন।</small></div>
+            {reading ? <p className="muted sm">AI রিপোর্ট পড়ছে…</p>
+              : r.ai_at ? (<>
+                <div className="ai-kind">{KIND[r.ai_kind] || ''}{r.ai_quality === 'poor' && <span className="pill pill-warn">ছবি পরিষ্কার না, আবার তুলুন</span>}</div>
+                {r.ai_summary && <p className="ai-summary">{r.ai_summary}</p>}
+                {findings.length > 0 && (
+                  <details open={flagged.length > 0 && flagged.length <= 8}>
+                    <summary>{r.ai_kind === 'lab' ? `সব মান (${bn(findings.length)}টা${flagged.length ? `, স্বাভাবিক নয় ${bn(flagged.length)}টা` : ''})` : `যা দেখা যাচ্ছে (${bn(findings.length)})`}</summary>
+                    <table className="ai-table"><tbody>
+                      {findings.map((f, i) => (
+                        <tr key={i} className={FLAG[f.flag]?.[1] || ''}>
+                          <th scope="row">{f.name}</th>
+                          <td>{[f.value, f.unit].filter(Boolean).join(' ')}{f.range && <small className="muted"> ({f.range})</small>}</td>
+                          <td>{[FLAG[f.flag]?.[0], f.note !== FLAG[f.flag]?.[0] && f.note].filter(Boolean).join(' · ')}</td>
+                        </tr>
+                      ))}
+                    </tbody></table>
+                  </details>
+                )}
+                <button type="button" className="link-btn" onClick={onAnalyze}>আবার পড়ুন</button>
+              </>)
+              : r.ai_error ? <p className="sm">AI পড়তে পারেনি ({errText(r.ai_error)}). <button type="button" className="link-btn" onClick={onAnalyze}>আবার চেষ্টা</button></p>
+              : <p className="sm muted">দরকার হলে AI রিপোর্টটা পড়ে খসড়া লিখে দেবে। <button type="button" className="btn btn-ghost btn-sm" onClick={onAnalyze}><Icon name="spark" size={14} /> AI দিয়ে পড়ুন</button></p>}
+          </div>
+        )}
+        {doctor ? (
+          <div className="sr-review">
+            {aiLines.length > 0 && !r.reviewed_at && <TickList title="AI-এর লাইন: যেগুলো ঠিক, টিক দিয়ে নোটে নিন" lines={aiLines} onAdd={(picked) => setNote((n) => [n.trim(), ...picked].filter(Boolean).join('\n'))} />}
+            <QuickMarks testName={r.test_name} marks={marks} onChange={setMarks} />
+            <label className="sr-note">ডাক্তারের নোট<textarea rows={3} value={note} onChange={(e) => setNote(e.target.value)} placeholder="AI-এর লাইনে টিক দিন, বা নিচে নিজে লিখুন" /></label>
+            <BanglishLine kind="report" placeholder="নিজে লিখুন (Banglish e likhle Bangla hobe): sugar beshi, control er por dat tola" onAdd={(t) => setNote((n) => [n.trim(), t].filter(Boolean).join('\n'))} />
+            {r.reviewed_at
+              ? <div className="row-gap">{changed && <button type="button" className="btn btn-primary btn-sm" onClick={() => onReview(true, note, marks)}>বদল সেভ</button>}<button type="button" className="btn btn-ghost btn-sm" onClick={() => onReview(false, note, marks)}>টিক তুলে নিন</button></div>
+              : <button type="button" className="btn btn-primary btn-sm" onClick={() => onReview(true, note, marks)}><Icon name="check" size={16} /> দেখেছি</button>}
+          </div>
+        ) : (<>
+          {markText && <p className="sm"><b>ডাক্তারের ফলাফল:</b> {markText}</p>}
+          {r.doctor_note && <p className="sm"><b>ডাক্তারের নোট:</b> {r.doctor_note}</p>}
+        </>)}
+      </div>
+    </li>
   )
 }
 
@@ -94,10 +236,10 @@ export function NewReportsPanel() {
   if (!rows.length) return null
   return (
     <section className="panel new-reports">
-      <div className="panel-head"><h3>নতুন রিপোর্ট এসেছে ({bn(rows.length)})</h3></div>
+      <div className="panel-head"><h3>রিপোর্ট: ডাক্তারের দেখা বাকি ({bn(rows.length)})</h3></div>
       <ul className="plain-list">
         {rows.map((r) => (
-          <li key={r.id}><Link to={`/admin/patients/${r.patient?.id}`}><b>{r.patient?.name}</b> · {r.test_name || 'রিপোর্ট'}</Link> <small className="muted">{r.patient?.code} · {fmtDate(String(r.created_at).slice(0, 10), 'bn')}</small></li>
+          <li key={r.id}><Link to={`/admin/patients/${r.patient?.id}`}><b>{r.patient?.name}</b> · {r.test_name || 'রিপোর্ট'}</Link> <small className="muted">{r.patient?.code} · {fmtDate(String(r.created_at).slice(0, 10), 'bn')}{r.source === 'patient' ? ' · রোগী দিয়েছেন' : ''}</small></li>
         ))}
       </ul>
     </section>

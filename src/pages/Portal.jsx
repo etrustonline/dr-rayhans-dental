@@ -8,9 +8,10 @@ import PrescriptionSheet from '../components/PrescriptionSheet'
 import { FitSheet } from '../components/ui'
 import { Icon, ToothMascot } from '../components/Illustrations'
 import QrCard from '../site/QrCard'
+import { testsOf } from '../lib/reports'
+import ReportPicker, { uploadEach } from '../components/ReportPicker'
 
 // Tests the doctor asked for, one per line in the prescription ("OPG X-ray", "CBC"…).
-export const testsOf = (rx) => String(rx?.investigations || '').split('\n').map((x) => x.replace(/^[\s•\-\d.)]+/, '').trim()).filter(Boolean)
 const sameTest = (a, b) => a.trim().toLowerCase() === b.trim().toLowerCase()
 
 // The patient's own page.
@@ -150,7 +151,7 @@ export default function Portal() {
   )
 }
 
-export function ReportGrid({ reports, lang, onDelete }) {
+function ReportGrid({ reports, lang }) {
   const bn = lang === 'bn'
   if (!reports.length) return null
   return (
@@ -164,42 +165,39 @@ export function ReportGrid({ reports, lang, onDelete }) {
             <b>{r.test_name || (bn ? 'রিপোর্ট' : 'Report')}</b>
             <small>{fmtDate(String(r.created_at).slice(0, 10), lang)} · {r.source === 'patient' ? (bn ? 'রোগী দিয়েছেন' : 'from patient') : (bn ? 'ক্লিনিক' : 'clinic')}</small>
             {r.note && <small>{r.note}</small>}
+            {(r.reviewed || r.reviewed_at) && <small className="report-ok">{bn ? 'ডাক্তার দেখেছেন ✓' : 'Seen by the doctor ✓'}</small>}
           </div>
-          {onDelete && <button className="icon-btn" aria-label={bn ? 'মুছুন' : 'Delete'} title={bn ? 'মুছুন' : 'Delete'} onClick={() => onDelete(r)}><Icon name="trash" size={16} /></button>}
         </li>
       ))}
     </ul>
   )
 }
 
-// Photo (camera or gallery) or PDF, up to 10 MB. Photos are shrunk before upload.
+// Take a photo with the camera, or choose photos / PDFs (several at once), up to 10 MB each.
+// Photos are cleaned up a little and shrunk before upload.
 function ReportUpload({ creds, testName = '', prescriptionId = '', onDone, compact = false, askName = false }) {
   const { lang } = useLang()
   const bn = lang === 'bn'
+  const num = (n) => (bn ? String(n).replace(/\d/g, (d) => '০১২৩৪৫৬৭৮৯'[d]) : String(n))
   const [name, setName] = useState(testName)
   const [busy, setBusy] = useState(false)
+  const [progress, setProgress] = useState('')
   const [msg, setMsg] = useState('')
-  const input = useRef(null)
+  const ERR = { TOO_BIG: bn ? 'ফাইল ১০ MB-এর বেশি।' : 'File is over 10 MB.', BAD_TYPE: bn ? 'শুধু ছবি বা PDF দেওয়া যাবে।' : 'Only photos or PDF.', RATE_LIMIT: bn ? 'আজ আর রিপোর্ট দেওয়া যাবে না, কাল আবার চেষ্টা করুন।' : 'Daily limit reached, try tomorrow.' }
   const send = async (files) => {
-    if (!files?.length) return
-    if (askName && !name.trim()) { setMsg(bn ? 'কোন পরীক্ষার রিপোর্ট, লিখুন।' : 'Write which test this is.'); return }
+    if (askName && !name.trim()) { setMsg(bn ? 'কোন পরীক্ষার রিপোর্ট, আগে লিখুন।' : 'Write which test this is first.'); return }
     setBusy(true); setMsg('')
-    try {
-      for (const file of files) await db.uploadReportAsPatient({ ...creds, file, testName: name.trim(), prescriptionId })
-      setMsg(bn ? 'রিপোর্ট পাঠানো হয়েছে। ধন্যবাদ!' : 'Report sent. Thank you!')
-      onDone?.()
-    } catch (ex) {
-      setMsg({ TOO_BIG: bn ? 'ফাইল ১০ MB-এর বেশি।' : 'File is over 10 MB.', BAD_TYPE: bn ? 'শুধু ছবি বা PDF দেওয়া যাবে।' : 'Only photos or PDF.', RATE_LIMIT: bn ? 'আজ আর রিপোর্ট দেওয়া যাবে না, কাল আবার চেষ্টা করুন।' : 'Daily limit reached, try tomorrow.' }[ex.message]
-        || (bn ? 'পাঠানো যায়নি, আবার চেষ্টা করুন।' : 'Could not send, please try again.'))
-    } finally { setBusy(false); if (input.current) input.current.value = '' }
+    const { done, failed } = await uploadEach(files, (file) => db.uploadReportAsPatient({ ...creds, file, testName: name.trim(), prescriptionId }),
+      (i, n) => setProgress(n > 1 ? (bn ? `${num(n)}টার ${num(i)} নম্বর পাঠানো হচ্ছে…` : `Sending ${i} of ${n}…`) : (bn ? 'পাঠানো হচ্ছে…' : 'Sending…')))
+    setBusy(false); setProgress('')
+    if (failed.length) setMsg((done.length ? (bn ? `${num(done.length)}টা পাঠানো হয়েছে। ` : `${done.length} sent. `) : '') + (ERR[failed[0].error] || (bn ? 'কিছু ফাইল পাঠানো যায়নি, আবার চেষ্টা করুন।' : 'Some files could not be sent, please try again.')))
+    else setMsg(bn ? `${num(done.length)}টা রিপোর্ট পাঠানো হয়েছে। ধন্যবাদ!` : `${done.length} report(s) sent. Thank you!`)
+    if (done.length) onDone?.()
   }
   return (
     <div className={compact ? 'report-up compact' : 'report-up'}>
       {askName && <label>{bn ? 'কোন পরীক্ষা' : 'Which test'}<input value={name} onChange={(e) => setName(e.target.value)} placeholder={bn ? 'যেমন: OPG X-ray' : 'e.g. OPG X-ray'} maxLength={120} /></label>}
-      <input ref={input} type="file" accept="image/*,application/pdf" multiple hidden onChange={(e) => send([...e.target.files])} />
-      <button type="button" className="btn btn-outline btn-sm" disabled={busy} onClick={() => input.current?.click()}>
-        <Icon name="upload" size={16} /> {busy ? (bn ? 'পাঠানো হচ্ছে…' : 'Sending…') : (bn ? 'রিপোর্ট আপলোড' : 'Upload report')}
-      </button>
+      <ReportPicker onFiles={send} busy={busy} progress={progress} bn={bn} />
       {msg && <small className="report-msg" role="status">{msg}</small>}
     </div>
   )

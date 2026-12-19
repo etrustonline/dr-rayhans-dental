@@ -46,6 +46,11 @@ const BANGLISH = {
   char: 'চার', paach: 'পাঁচ', pach: 'পাঁচ', chay: 'ছয়', choy: 'ছয়', saat: 'সাত', sat: 'সাত', aat: 'আট', noy: 'নয়', dosh: 'দশ',
   khaben: 'খাবেন', korben: 'করবেন', asben: 'আসবেন', ashben: 'আসবেন', dekhaben: 'দেখাবেন', rakhben: 'রাখবেন', nben: 'নেবেন', niben: 'নেবেন',
   chababen: 'চিবাবেন', chiban: 'চিবান', ghumanor: 'ঘুমানোর', ghumate: 'ঘুমাতে', kosto: 'কষ্ট', koshto: 'কষ্ট', jaygay: 'জায়গায়', jayga: 'জায়গা',
+  // test reports
+  tola: 'তোলা', tulte: 'তুলতে', tulbo: 'তুলব', control: 'নিয়ন্ত্রণ', kontrol: 'নিয়ন্ত্রণ', niyontron: 'নিয়ন্ত্রণ', beshi: 'বেশি', besi: 'বেশি',
+  kom: 'কম', kam: 'কম', shabhabik: 'স্বাভাবিক', sabhabik: 'স্বাভাবিক', swabhabik: 'স্বাভাবিক', normal: 'স্বাভাবিক', thik: 'ঠিক', achhe: 'আছে', ache: 'আছে',
+  dekhechi: 'দেখেছি', dekhlam: 'দেখলাম', lagbe: 'লাগবে', lagbena: 'লাগবে না', abar: 'আবার', korte: 'করতে', korbo: 'করব', hobe: 'হবে', hoyeche: 'হয়েছে',
+  hb: 'হিমোগ্লোবিন', platelet: 'প্লেটলেট', gora: 'গোড়া', gorai: 'গোড়ায়', kalo: 'কালো', dag: 'দাগ',
 }
 const NUM_CLASSIFIER = /(\d+)\s*(ta|ti|টা|টি)(?![A-Za-z])/gi
 
