@@ -3,7 +3,8 @@ import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { db } from '../../lib/db'
 import { COMMON_MEDICINES, DOCTORS, DOSE_PRESETS, DURATION_PRESETS, TIMING_PRESETS } from '../../lib/clinic'
 import { fmtDate, todayYmd } from '../../lib/slots'
-import { portalLink } from '../../lib/config'
+import { patientLink } from '../../lib/config'
+import { useRole } from './role'
 import { emailReady, rxWhatsAppText, sendRxEmail, waLink } from '../../lib/notify'
 import { CONFIG } from '../../lib/config'
 import { sheetToPdf, downloadBlob, sharePdf } from '../../lib/pdf'
@@ -17,6 +18,7 @@ import { DueBadge, PatientBilling } from './Billing'
 const BLANK_MED = { name: '', dose: '', timing: 'খাবারের পরে', duration: '', note: '' }
 
 export function RxList() {
+  const role = useRole()
   const nav = useNavigate()
   const [rows, setRows] = useState(null)
   const [q, setQ] = useState('')
@@ -27,7 +29,7 @@ export function RxList() {
     <div>
       <div className="title-row">
         <h1 className="admin-h1">Prescriptions</h1>
-        <Link to="/admin/rx/new" className="btn btn-primary"><Icon name="plus" size={18} /> New prescription</Link>
+        {role === 'doctor' && <Link to="/admin/rx/new" className="btn btn-primary"><Icon name="plus" size={18} /> New prescription</Link>}
       </div>
       <div className="quick-find"><Icon name="search" /><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search Rx no., patient ID or name" /></div>
       {!rows ? <Spinner label="Loading…" /> : (
@@ -95,7 +97,7 @@ export function RxEditor() {
         setCases(await db.listCases(r.patient_id))
       } else {
         const pid = params.get('patient')
-        const base = { doctor: DOCTORS[0].id, visit_date: todayYmd(), cc: '', oe: '', pmh: '', treatment_plan: '', advice: '', treatment_done: '', medicines: [{ ...BLANK_MED }], next_visit: '', case_id: params.get('case') || '' }
+        const base = { doctor: DOCTORS[0].id, visit_date: todayYmd(), cc: '', oe: '', pmh: '', treatment_plan: '', advice: '', treatment_done: '', investigations: '', medicines: [{ ...BLANK_MED }], next_visit: '', case_id: params.get('case') || '' }
         if (pid) {
           const p = await db.getPatient(pid)
           setPatient(p); setCases(await db.listCases(p.id))
@@ -136,7 +138,7 @@ export function RxEditor() {
       }
       const row = {
         id: rx.id, patient_id: patient.id, case_id: caseId, doctor: rx.doctor, visit_date: rx.visit_date,
-        cc: rx.cc, oe: rx.oe, pmh: rx.pmh, treatment_plan: rx.treatment_plan, advice: rx.advice, treatment_done: rx.treatment_done,
+        cc: rx.cc, oe: rx.oe, pmh: rx.pmh, treatment_plan: rx.treatment_plan, advice: rx.advice, treatment_done: rx.treatment_done, investigations: rx.investigations || '',
         medicines: rx.medicines.filter((m) => m.name.trim()), next_visit: rx.next_visit || null,
       }
       if (!row.id) delete row.id
@@ -206,6 +208,7 @@ export function RxEditor() {
             <label className="full-col">P/M/H — Past medical history<textarea rows={2} {...f('pmh')} /></label>
             <label className="full-col">Treatment plan<textarea rows={2} {...f('treatment_plan')} /></label>
             <label className="full-col">Treatment done<textarea rows={2} {...f('treatment_done')} /></label>
+            <div className="full-col"><TestsBox value={rx.investigations || ''} onChange={(v) => setRx((r) => ({ ...r, investigations: v }))} /></div>
           </div>
 
           <div className="panel">
@@ -252,6 +255,7 @@ function StaffMoney({ patient, suggestTitle }) {
 }
 
 export function RxView() {
+  const role = useRole()
   const { id } = useParams()
   const nav = useNavigate()
   const ref = useRef(null)
@@ -290,14 +294,30 @@ export function RxView() {
         <button className="btn btn-glass" onClick={share} disabled={!!busy}><Icon name="share" size={18} /> {busy === 'share' ? '…' : 'Share PDF'}</button>
         <a className="btn btn-wa" href={waLink(p.phone, rxWhatsAppText(rx, p))} target="_blank" rel="noreferrer"><Icon name="wa" size={18} /> WhatsApp</a>
         <button className="btn btn-glass" onClick={email} disabled={!!busy}><Icon name="mail" size={18} /> Email</button>
-        <button className="btn btn-ghost" onClick={() => nav(`/admin/rx/${rx.id}/edit`)}><Icon name="edit" size={18} /> Edit</button>
-        <button className="btn btn-ghost" onClick={() => { navigator.clipboard?.writeText(portalLink(p.code)); setMsg('Patient portal link copied') }}>Copy portal link</button>
+        {role === 'doctor' && <button className="btn btn-ghost" onClick={() => nav(`/admin/rx/${rx.id}/edit`)}><Icon name="edit" size={18} /> Edit</button>}
+        <button className="btn btn-ghost" onClick={() => { navigator.clipboard?.writeText(patientLink(p)); setMsg('রোগীর লিংক কপি হয়েছে') }}>Copy portal link</button>
       </div>
       <div className="sheet-stage">
         <FitSheet><div className="print-area"><PrescriptionSheet ref={ref} rx={rx} patient={p} /></div></FitSheet>
       </div>
       <StaffMoney patient={p} suggestTitle={(rx.treatment_done || rx.treatment_plan || '').split('\n')[0]} />
       <Toast msg={msg} onDone={() => setMsg('')} />
+    </div>
+  )
+}
+
+// Tests the doctor asks for, one per line. The patient sees each one on their QR page with an
+// "upload report" button, and staff see them when adding a report.
+const COMMON_TESTS = ['OPG X-ray', 'IOPA X-ray', 'CBCT', 'CBC', 'RBS', 'HbA1c', 'BT, CT', 'HBsAg', 'Anti-HCV', 'HIV']
+function TestsBox({ value, onChange }) {
+  const lines = value.split('\n').map((x) => x.trim()).filter(Boolean)
+  const toggle = (t) => onChange((lines.includes(t) ? lines.filter((x) => x !== t) : [...lines, t]).join('\n'))
+  return (
+    <div className="tests-box">
+      <label>পরীক্ষা · Investigation <small className="muted">(প্রতি লাইনে একটা; রোগী নিজের পাতায় রিপোর্ট আপলোড করতে পারবেন)</small>
+        <textarea rows={2} value={value} onChange={(e) => onChange(e.target.value)} placeholder="যেমন: OPG X-ray" />
+      </label>
+      <div className="chip-row">{COMMON_TESTS.map((t) => <button key={t} type="button" className={`chip ${lines.includes(t) ? 'on' : ''}`} onClick={() => toggle(t)}>{t}</button>)}</div>
     </div>
   )
 }

@@ -92,6 +92,7 @@ export function Icon({ name, size = 20 }) {
     down: <path d="m6 9 6 6 6-6" />,
     redo: <path d="M20 8a8 8 0 1 0 1 6M20 3v5h-5" />,
     hourglass: <path d="M7 3h10M7 21h10M8 3c0 5 8 5 8 9s-8 4-8 9M16 3c0 5-8 5-8 9s8 4 8 9" />,
+    upload: <path d="M12 16V4M7 9l5-5 5 5M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3" />,
     lock: <><rect x="5" y="11" width="14" height="10" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></>,
   }
   return (

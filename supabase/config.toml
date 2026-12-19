@@ -10,3 +10,9 @@ verify_jwt = false
 # Staff-only: checks the caller's login with public.is_staff() inside (plus a cron-secret health check).
 [functions.visit-notes]
 verify_jwt = false
+
+[functions.patient-portal]
+verify_jwt = false
+
+[functions.staff-admin]
+verify_jwt = false

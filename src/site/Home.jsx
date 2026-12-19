@@ -6,7 +6,6 @@ import 'swiper/css'
 import 'swiper/css/pagination'
 import { useLang } from '../lib/i18n'
 import { CLINIC, DOCTORS, PHOTOS } from '../lib/clinic'
-import { db } from '../lib/db'
 import { BeforeAfter } from '../components/ui'
 import { CtaBand, Kicker, Photo, SectionHead, SIcon } from './kit'
 import { HOME_FAQ, PROBLEMS, SERVICES, L } from './content'
@@ -243,7 +242,8 @@ function Kids() {
 function Stories() {
   const { lang } = useLang()
   const [items, setItems] = useState(null)
-  useEffect(() => { db.listStories().then((s) => setItems((s || []).slice(0, 3))).catch(() => setItems([])) }, [])
+  // The database client loads only when this section needs it, keeping the first page light.
+  useEffect(() => { import('../lib/db').then(({ db }) => db.listStories()).then((s) => setItems((s || []).slice(0, 3))).catch(() => setItems([])) }, [])
   return (
     <section className="bg-bg">
       <div className="s-wrap flex flex-col gap-8 py-20">

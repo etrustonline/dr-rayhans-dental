@@ -5,6 +5,8 @@ import { db } from '../../lib/db'
 import { fmtDate } from '../../lib/slots'
 import { Icon } from '../../components/Illustrations'
 import { PatientBilling } from './Billing'
+import { PatientQr, PatientReports } from './Extras'
+import { useRole } from './role'
 import { Spinner, Toast } from '../../components/ui'
 
 const EMPTY = { name: '', age: '', sex: '', phone: '', email: '', address: '', blood_group: '', medical_history: '', notes: '' }
@@ -107,6 +109,7 @@ export function Patients() {
 export function PatientDetail() {
   const { id } = useParams()
   const nav = useNavigate()
+  const role = useRole()
   const [p, setP] = useState(undefined)
   const [cases, setCases] = useState([])
   const [rxs, setRxs] = useState([])
@@ -151,11 +154,12 @@ export function PatientDetail() {
           {p.medical_history && <div className="alert-line"><b>P/M/H:</b> {p.medical_history}</div>}
         </div>
         <div className="col-gap">
-          <button className="btn btn-primary" onClick={() => nav(`/admin/rx/new?patient=${p.id}`)}><Icon name="rx" size={18} /> New prescription</button>
+          {role === 'doctor' && <button className="btn btn-primary" onClick={() => nav(`/admin/rx/new?patient=${p.id}`)}><Icon name="rx" size={18} /> New prescription</button>}
           <button className="btn btn-ghost" onClick={() => setEditing(true)}><Icon name="edit" size={16} /> Edit details</button>
         </div>
       </div>
 
+      <PatientReports patient={p} prescriptions={rxs} role={role} />
       <PatientBilling patient={p} />
 
       <div className="dash-grid">
@@ -171,7 +175,7 @@ export function PatientDetail() {
               </div>
               <div className="col-gap">
                 <button className={`status s-${c.status === 'ongoing' ? 'confirmed' : 'completed'}`} onClick={() => toggleCase(c)}>{c.status}</button>
-                <button className="btn btn-ghost btn-sm" onClick={() => nav(`/admin/rx/new?patient=${p.id}&case=${c.id}`)}>+ Rx</button>
+                {role === 'doctor' && <button className="btn btn-ghost btn-sm" onClick={() => nav(`/admin/rx/new?patient=${p.id}&case=${c.id}`)}>+ Rx</button>}
               </div>
             </div>
           ))}
@@ -207,7 +211,7 @@ export function PatientDetail() {
         <div className="panel">
           <div className="panel-head"><h3>QR কার্ড · Patient card</h3></div>
           <QrCard patient={p} />
-          <p className="muted sm" style={{ textAlign: 'center' }}>ID and QR never change. Print it or send it on WhatsApp.</p>
+          <PatientQr patient={p} onChange={setP} />
         </div>
       </div>
 

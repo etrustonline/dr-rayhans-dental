@@ -2,11 +2,14 @@ import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { db } from '../../lib/db'
 
-// Pull the patient ID out of what the QR holds: a portal link (…/portal?id=DRD-1042) or the bare ID.
+// What the QR holds: the patient's private link (…/p/<token>), an older portal link
+// (…/portal?id=DRD-1042) or a bare patient ID.
 function codeFromScan(text) {
   const t = String(text || '').trim()
   try {
     const u = new URL(t)
+    const tok = u.pathname.match(/^\/p\/([0-9a-f]{32})$/i)
+    if (tok) return `TOKEN:${tok[1].toLowerCase()}`
     const id = u.searchParams.get('id')
     if (id) return id.toUpperCase()
   } catch { /* not a link */ }
@@ -30,8 +33,8 @@ export default function Scan() {
     busy.current = true
     setErr('')
     try {
-      const p = await db.getPatient(c)
-      if (p) { stop(); nav(`/admin/patients/${p.id}`) } else setErr(`${c} — এই আইডিতে কোনো রোগী পাওয়া যায়নি`)
+      const p = c.startsWith('TOKEN:') ? await db.getPatientByToken(c.slice(6)) : await db.getPatient(c)
+      if (p) { stop(); nav(`/admin/patients/${p.id}`) } else setErr(c.startsWith('TOKEN:') ? 'এই QR আর চালু নেই (নতুন QR দেওয়া হয়েছে) বা রোগী পাওয়া যায়নি' : `${c} — এই আইডিতে কোনো রোগী পাওয়া যায়নি`)
     } catch (e) { setErr(e.message) } finally { busy.current = false }
   }
 

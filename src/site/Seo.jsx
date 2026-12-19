@@ -16,7 +16,9 @@ const PAGES = {
   '/contact': { bn: ['যোগাযোগ ও ঠিকানা', 'মতিঝিল, ঢাকা-১০০০ · ফোন +88 01927-873271 · সাক্ষাতের সময় ও ম্যাপ।'], en: ['Contact and location', 'Motijheel, Dhaka-1000 · Phone +88 01927-873271 · hours and map.'] },
   '/queue': { bn: ['আজকের সিরিয়াল', 'আজ কার সিরিয়াল কত নম্বর, এখন কে চেম্বারে, আর আপনার আগে কতজন।'], en: ["Today's queue", 'See today\'s serial list, who is in the chamber and how many are ahead of you.'] },
   '/book': { bn: ['অনলাইনে সিরিয়াল নিন', 'তারিখ ও সময় বেছে নিন — একটি সময়ে একজন রোগী।'], en: ['Book an appointment online', 'Pick a date and time — one patient per slot.'] },
-  '/portal': { bn: ['আমার প্রেসক্রিপশন', 'পেশেন্ট আইডি ও মোবাইল নম্বর দিয়ে আপনার সব প্রেসক্রিপশন দেখুন।'], en: ['My prescriptions', 'See all your prescriptions with your patient ID and mobile number.'] },
+  '/portal': { bn: ['প্রেসক্রিপশন ও রিপোর্ট', 'আপনার সব প্রেসক্রিপশন ও টেস্ট রিপোর্ট এক জায়গায়।'], en: ['Prescriptions & reports', 'All your prescriptions and test reports in one place.'] },
+  '/my-booking': { bn: ['আমার বুকিং', 'বুকিং নম্বর ও মোবাইল নম্বর দিয়ে সময় বদলান বা বাতিল করুন।'], en: ['My booking', 'Change the time or cancel with your booking number and mobile.'] },
+  '/privacy': { bn: ['গোপনীয়তা নীতি', 'আপনার তথ্য আমরা কীভাবে রাখি ও ব্যবহার করি।'], en: ['Privacy policy', 'How we keep and use your information.'] },
   '/stories': { bn: ['চিকিৎসার আগে ও পরে', 'ক্রাউন, স্কেলিং, ব্রেস, ইমপ্লান্ট ও দাঁত সাদা করার আগে-পরে।'], en: ['Before and after treatment', 'Before-and-after for crowns, scaling, braces, implants and whitening.'] },
 }
 
@@ -33,6 +35,7 @@ function setCanonical(href) {
 
 function metaFor(path, lang) {
   const [, a, b] = path.split('/')
+  if (a === 'p') return PAGES['/portal'][lang]
   if (a === 'services' && b) {
     const s = SERVICES.find((x) => x.slug === b)
     if (s) return [`${s.name[lang]} — ${lang === 'bn' ? 'মতিঝিল, ঢাকা' : 'Motijheel, Dhaka'}`, s.short[lang]]

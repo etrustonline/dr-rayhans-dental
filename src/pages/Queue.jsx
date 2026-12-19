@@ -8,6 +8,7 @@ import { withEta } from '../lib/queue'
 import { Spinner } from '../components/ui'
 import { Icon, Sparkle } from '../components/Illustrations'
 import { ReminderCard } from './Book'
+import { myBookings } from '../lib/myBookings'
 
 const PHONE_KEY = 'drd_my_phone'
 const local = (p) => String(p || '').replace(/^\+?880/, '0')
@@ -107,13 +108,16 @@ export default function Queue() {
           {mine && mine.length === 0 && <p className="muted sm">{bn ? 'এই নম্বরে আজ বা সামনে কোনো বুকিং নেই।' : 'No upcoming booking for this number.'} <Link to="/book">{bn ? 'সিরিয়াল নিন' : 'Book now'}</Link></p>}
           {mine && mine.map((m) => {
             const r = m.date === today ? rowOf(m.serial) : null
+            // Booking numbers are not looked up by mobile number; reminders and changes work for
+            // bookings made on this device (the number is remembered here) or with the booking slip.
+            const own = myBookings().find((x) => x.date === m.date && x.time === m.time)
             const est = r?.etaTime && r.late >= 5 ? r.etaTime : null
             return (
-              <div key={m.code} className="my-serial">
+              <div key={`${m.date}-${m.time}`} className="my-serial">
                 <div className="my-serial-top">
                   <div><small>{bn ? 'সিরিয়াল' : 'Serial'}</small><b>{label(m.serial)}</b></div>
                   <div>
-                    <b>{m.code}</b>
+                    {own && <b>{own.code}</b>}
                     <span>{fmtDate(m.date, lang)} · {T(m.time)}</span>
                     {est && <span className="my-eta">{bn ? `আনুমানিক সময়: ${T(est)}` : `Estimated time: ${T(est)}`}</span>}
                     <span className="my-ahead">{m.state === 'serving' ? (bn ? 'এখন আপনার পালা, চেম্বারে আসুন।' : "It's your turn now.")
@@ -121,7 +125,8 @@ export default function Queue() {
                       : (bn ? `আপনার আগে আর ${N(m.ahead)} জন` : `${m.ahead} ahead of you`)}</span>
                   </div>
                 </div>
-                {m.state !== 'serving' && <ReminderCard a={{ code: m.code, phone }} />}
+                {m.state !== 'serving' && own && <ReminderCard a={{ code: own.code, phone }} />}
+                {m.state !== 'serving' && <Link className="sm" to={own ? `/my-booking?code=${own.code}` : '/my-booking'}>{bn ? 'সময় বদলান বা বাতিল করুন →' : 'Change or cancel →'}</Link>}
               </div>
             )
           })}

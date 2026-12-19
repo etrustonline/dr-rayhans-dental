@@ -5,6 +5,7 @@ import { db } from '../lib/db'
 import { CLINIC, SERVICES } from '../lib/clinic'
 import { bookableDates, fmtDate, fmtTime, icsFile, parseYmd, phoneValid, slotsForDate } from '../lib/slots'
 import { slotMin } from '../lib/queue'
+import { rememberBooking } from '../lib/myBookings'
 import { bookingEmailReady, sendBookingEmail, sendBookingSms, waLink } from '../lib/notify'
 import { downloadBlob } from '../lib/pdf'
 import { enableReminders, pushState } from '../lib/push'
@@ -52,7 +53,7 @@ export default function Book() {
   const [date, setDate] = useState('')
   const [booked, setBooked] = useState([])
   const [time, setTime] = useState('')
-  const [form, setForm] = useState({ name: '', phone: '', age: '', address: '', email: '', service: params.get('service') || '', note: '' })
+  const [form, setForm] = useState({ name: '', phone: '', age: '', address: '', email: '', service: params.get('service') || '', note: '', website: '' })
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState('')
   const [done, setDone] = useState(null)
@@ -103,6 +104,7 @@ export default function Book() {
   const submit = async (e) => {
     e.preventDefault()
     setErr('')
+    if (form.website) return // filled only by bots (the field is hidden from people)
     if (!time) return setErr(t('f_select_slot'))
     if (form.name.trim().length < 2) return setErr(lang === 'bn' ? 'রোগীর নাম লিখুন।' : 'Please enter the patient name.')
     if (!phoneValid(form.phone)) return setErr(lang === 'bn' ? 'সঠিক মোবাইল নম্বর দিন (যেমন 01712345678)।' : 'Enter a valid Bangladeshi mobile number (e.g. 01712345678).')
@@ -112,14 +114,15 @@ export default function Book() {
     if (form.email && !/^\S+@\S+\.\S+$/.test(form.email)) return setErr(lang === 'bn' ? 'ইমেইল ঠিক নেই।' : 'Email looks invalid.')
     setBusy(true)
     try {
-      const res = await db.bookAppointment({ ...form, email: form.email.trim(), age, date, time })
+      const { website: _bot, ...fields } = form // eslint-disable-line no-unused-vars
+      const res = await db.bookAppointment({ ...fields, email: form.email.trim(), age, date, time })
       const appt = { ...form, email: form.email.trim(), age, ...res, date, time }
       const sent = { email: false, sms: false }
       await Promise.allSettled([
         sendBookingEmail(appt).then((v) => { sent.email = v }),
         sendBookingSms(res.code).then((v) => { sent.sms = v }),
       ])
-      try { localStorage.setItem('drd_last_booking', JSON.stringify({ code: appt.code, phone: appt.phone, name: appt.name, email: appt.email, date, time })) } catch { /* private mode */ }
+      rememberBooking({ code: appt.code, phone: appt.phone, name: appt.name, email: appt.email, date, time })
       setDone({ ...appt, sent })
       window.scrollTo({ top: 0, behavior: 'smooth' })
     } catch (ex) {
@@ -208,7 +211,9 @@ export default function Book() {
               </label>
               <label>{t('f_note')}<textarea rows={3} value={form.note} onChange={(e) => setForm({ ...form, note: e.target.value })} /></label>
               {err && <div className="err">{err}</div>}
+              <input className="hp-field" tabIndex={-1} autoComplete="off" aria-hidden="true" value={form.website} onChange={(e) => setForm({ ...form, website: e.target.value })} name="website" />
               <button className="btn btn-primary btn-lg full" disabled={busy}>{busy ? '…' : t('f_submit')}</button>
+              <p className="consent-line">{lang === 'bn' ? <>বুকিং দিলে আপনার তথ্য শুধু চিকিৎসার কাজে ব্যবহার হবে। বিস্তারিত: <Link to="/privacy">গোপনীয়তা নীতি</Link>।</> : <>Your details are used only for your care. See our <Link to="/privacy">privacy policy</Link>.</>}</p>
             </div>
           </form>
         )}
@@ -250,6 +255,7 @@ function Success({ a, onNew, minutes, wa }) {
             <button className="btn btn-primary" onClick={() => saveBookingImage(a, lang, minutes, svc)}><Icon name="download" size={18} /> {t('ok_save_img')}</button>
             <button className="btn btn-glass" onClick={ics}><Icon name="cal" size={18} /> {t('ok_cal')}</button>
             <Link className="btn btn-glass" to="/queue"><Icon name="clock" size={18} /> {lang === 'bn' ? 'আজকের সিরিয়াল দেখুন' : "See today's queue"}</Link>
+            <Link className="btn btn-glass" to={`/my-booking?code=${a.code}`}><Icon name="cal" size={18} /> {lang === 'bn' ? 'সময় বদলান / বাতিল' : 'Change or cancel'}</Link>
             <button className="btn btn-outline" onClick={onNew}>{t('ok_new')}</button>
           </div>
         </div>

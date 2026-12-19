@@ -6,6 +6,7 @@ import { orderRows, queueState, withEta } from '../../lib/queue'
 import { Icon } from '../../components/Illustrations'
 import { Spinner, Toast } from '../../components/ui'
 import { linkPatient } from './Appointments'
+import { useRole } from './role'
 
 const BN = '০১২৩৪৫৬৭৮৯'
 const bn = (x) => String(x).replace(/\d/g, (d) => BN[d])
@@ -19,6 +20,7 @@ const since = (iso, now) => Math.max(0, Math.round((now - Date.parse(iso)) / 600
 // reordering and the TV screen. The TV and the patients' queue page update from this.
 export default function Line() {
   const nav = useNavigate()
+  const role = useRole()
   const [data, setData] = useState(null)
   const [now, setNow] = useState(Date.now())
   const [busy, setBusy] = useState('')
@@ -56,7 +58,7 @@ export default function Line() {
   }
   const next = (absent) => act(absent ? 'absent' : 'next', () => db.queueNext(absent),
     (r) => (r ? `সিরিয়াল ${label(r.serial)} · ${r.name}-কে ডাকা হয়েছে` : 'লাইনে আর কেউ অপেক্ষায় নেই'))
-  const openRx = async (a) => { const { pid } = await linkPatient(a); nav(`/admin/rx/new?patient=${pid}`) }
+  const openRx = async (a) => { const { pid } = await linkPatient(a); nav(role === 'doctor' ? `/admin/rx/new?patient=${pid}` : `/admin/patients/${pid}`) }
 
   // Hold the next free slot(s) today so nobody books into time the doctor needs.
   const blockNext = (count) => act(`block${count}`, async () => {

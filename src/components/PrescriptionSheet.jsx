@@ -2,7 +2,7 @@ import { forwardRef, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import QRCode from 'qrcode'
 import { CLINIC, DOCTORS, PAD_HOURS, PAD_WARNING } from '../lib/clinic'
 import { fmtDate } from '../lib/slots'
-import { portalLink } from '../lib/config'
+import { patientLink } from '../lib/config'
 
 const LOGO = `${import.meta.env.BASE_URL}logo-mark.svg`
 
@@ -30,14 +30,14 @@ const PrescriptionSheet = forwardRef(function PrescriptionSheet({ rx, patient },
   const doctor = DOCTORS.find((d) => d.id === rx.doctor) || DOCTORS[0]
   useEffect(() => {
     if (!patient?.code) return
-    QRCode.toDataURL(portalLink(patient.code), { margin: 0, width: 160, color: { dark: '#2d2a7a', light: '#ffffff00' } })
+    QRCode.toDataURL(patientLink(patient), { margin: 0, width: 160, color: { dark: '#2d2a7a', light: '#ffffff00' } })
       .then(setQr).catch(() => setQr(''))
-  }, [patient?.code])
+  }, [patient?.code, patient?.qr_token]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // Fit the left column: shrink its text a little if needed, and as a last resort drop the hours box,
   // so long advice is never cut off.
   const side = useRef(null)
-  const sideText = [rx.cc, rx.oe, rx.pmh, patient?.medical_history, rx.treatment_plan, rx.advice, rx.treatment_done].join('|')
+  const sideText = [rx.cc, rx.oe, rx.pmh, patient?.medical_history, rx.investigations, rx.treatment_plan, rx.advice, rx.treatment_done].join('|')
   useLayoutEffect(() => {
     const el = side.current
     if (!el) return
@@ -84,6 +84,7 @@ const PrescriptionSheet = forwardRef(function PrescriptionSheet({ rx, patient },
           <Field label="C/C:">{rx.cc}</Field>
           <Field label="O/E:">{rx.oe}</Field>
           <Field label="P/M/H:">{rx.pmh || patient?.medical_history}</Field>
+          {String(rx.investigations || '').trim() && <Field label="Investigation:">{rx.investigations}</Field>}
           <Field label="Treatment plan:">{rx.treatment_plan}</Field>
           <Field label="Advice:">{(rx.advice || '').split('\n[EN] ').join('\n')}</Field>
           <Field label="Treatment done:">{rx.treatment_done}</Field>

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
+import { useRole } from './role'
 import { db, RESERVED_NAME } from '../../lib/db'
 import { CLINIC, SERVICE_LABELS } from '../../lib/clinic'
 import { fmtDate, fmtTime, mergeSettingsSafe, parseYmd, slotsForDate, todayYmd, ymd } from '../../lib/slots'
@@ -21,6 +22,7 @@ export async function linkPatient(a) {
 }
 
 export default function Appointments() {
+  const role = useRole()
   const nav = useNavigate()
   const [range, setRange] = useState('upcoming')
   const [day, setDay] = useState(todayYmd())
@@ -52,7 +54,7 @@ export default function Appointments() {
   const openPatient = async (a, thenRx) => {
     const { pid, msg: note } = await linkPatient(a)
     if (note) setMsg(note)
-    nav(thenRx ? `/admin/rx/new?patient=${pid}` : `/admin/patients/${pid}`)
+    nav(thenRx && role === 'doctor' ? `/admin/rx/new?patient=${pid}` : `/admin/patients/${pid}`)
   }
 
   const reminder = (a) => `আসসালামু আলাইকুম ${a.name},\n${CLINIC.name}-এ আপনার অ্যাপয়েন্টমেন্ট (${a.code}) ${fmtDate(a.appt_date, 'bn')}, ${fmtTime(a.appt_time, 'bn')}।\nঅনুগ্রহ করে ১০ মিনিট আগে আসুন।\n${CLINIC.phones[0]}`

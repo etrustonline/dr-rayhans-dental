@@ -5,16 +5,31 @@ import { LangProvider } from './lib/i18n'
 import { Spinner } from './components/ui'
 import { ThemeProvider } from './lib/theme'
 import { FloatingActions, SiteFooter, SiteNav } from './site/kit'
-import LiveStrip from './site/LiveStrip'
 import Home from './site/Home'
-import { ContactPage, DoctorsPage, KidsPage, NotFoundPage, ProblemDetailPage, ProblemsPage, ServiceDetailPage, ServicesPage } from './site/Pages'
-import Book from './pages/Book'
-import Portal from './pages/Portal'
-import Queue from './pages/Queue'
-import { StoriesList, StoryDetail } from './pages/Stories'
 
+// The home page loads with the site; every other page loads when first opened,
+// so the first visit on a slow mobile connection downloads less.
+const named = (load, name) => lazy(() => load().then((m) => ({ default: m[name] })))
+const pages = () => import('./site/Pages')
+const ContactPage = named(pages, 'ContactPage')
+const DoctorsPage = named(pages, 'DoctorsPage')
+const KidsPage = named(pages, 'KidsPage')
+const NotFoundPage = named(pages, 'NotFoundPage')
+const ProblemDetailPage = named(pages, 'ProblemDetailPage')
+const ProblemsPage = named(pages, 'ProblemsPage')
+const ServiceDetailPage = named(pages, 'ServiceDetailPage')
+const ServicesPage = named(pages, 'ServicesPage')
+const stories = () => import('./pages/Stories')
+const StoriesList = named(stories, 'StoriesList')
+const StoryDetail = named(stories, 'StoryDetail')
+const Book = lazy(() => import('./pages/Book'))
+const Portal = lazy(() => import('./pages/Portal'))
+const Queue = lazy(() => import('./pages/Queue'))
+const MyBooking = lazy(() => import('./pages/MyBooking'))
+const Privacy = lazy(() => import('./pages/Privacy'))
 const AdminApp = lazy(() => import('./pages/admin/AdminApp'))
 const Tv = lazy(() => import('./pages/Tv'))
+const LiveStrip = lazy(() => import('./site/LiveStrip'))
 
 function ScrollTop() {
   const { pathname, hash } = useLocation()
@@ -36,7 +51,7 @@ function PublicLayout({ children }) {
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:rounded-lg focus:bg-card focus:px-4 focus:py-2">Skip to content</a>
       <Seo />
       <SiteNav />
-      <main id="main"><LiveStrip />{children}</main>
+      <main id="main"><Suspense fallback={null}><LiveStrip /></Suspense><Suspense fallback={<div className="page-loading"><Spinner /></div>}>{children}</Suspense></main>
       <SiteFooter />
       <FloatingActions />
     </div>
@@ -56,6 +71,9 @@ export default function App() {
             <Route path="/book" element={<PublicLayout><Book /></PublicLayout>} />
             <Route path="/queue" element={<PublicLayout><Queue /></PublicLayout>} />
             <Route path="/portal" element={<PublicLayout><Portal /></PublicLayout>} />
+            <Route path="/p/:token" element={<PublicLayout><Portal /></PublicLayout>} />
+            <Route path="/my-booking" element={<PublicLayout><MyBooking /></PublicLayout>} />
+            <Route path="/privacy" element={<PublicLayout><Privacy /></PublicLayout>} />
             <Route path="/stories" element={<PublicLayout><StoriesList /></PublicLayout>} />
             <Route path="/stories/:id" element={<PublicLayout><StoryDetail /></PublicLayout>} />
             <Route path="/services" element={<PublicLayout><ServicesPage /></PublicLayout>} />
